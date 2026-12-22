@@ -79,6 +79,17 @@ in
   ];
 
   options = {
+    android.dns.vpnFirst = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Without networking.nameservers: Arcanix's services and shells ask the VPN app's DNS servers first (Tailscale's
+        MagicDNS, 100.100.100.100, which knows the tailnet's names), then the network's, for when the VPN is down. Only
+        for a VPN that root's traffic goes through, as an Always-on VPN of all apps does (`ip rule` lists uid 0 in its
+        range); else its DNS server never answers, and each name waits for it first.
+      '';
+    };
+
     networking = {
       firewall = mkOption {
         type = types.submodule {
@@ -472,6 +483,7 @@ in
     system.build.network = lib.filterAttrs (_: value: value != null) {
       hosts = if hostsText == "" then null else hostsText;
       nameservers = if config.networking.nameservers == [ ] then null else config.networking.nameservers;
+      vpnDnsFirst = if config.android.dns.vpnFirst then true else null;
       # The files of networking.hostFiles, whose lines Etc.kt adds (their paths: the phone fetches them first).
       hostFiles = if config.networking.hostFiles == [ ] then null else map (file: "${file}") config.networking.hostFiles;
       # The proxy's variables, which the phone's own Nix takes too (module/common.sh's nix_env, from Etc.kt's

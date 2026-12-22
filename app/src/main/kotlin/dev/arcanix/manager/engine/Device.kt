@@ -654,17 +654,19 @@ object Device {
      * root, and root's traffic does not go through a VPN app (its DNS server would not answer).
      */
     @Suppress("DEPRECATION")
-    fun dnsServers(): List<String> = try {
+    fun dnsServers(vpnFirst: Boolean = false): List<String> = try {
         val connectivity = context?.getSystemService(ConnectivityManager::class.java) ?: return emptyList()
         val default = connectivity.activeNetwork
-        connectivity.allNetworks
-            .filter { network ->
-                connectivity.getNetworkCapabilities(network)?.let {
-                    it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                } == true
-            }
-            .sortedBy { if (it == default) 0 else 1 }
-            .flatMap { connectivity.getLinkProperties(it)?.dnsServers ?: emptyList() }
+        val dnsOf = { network: android.net.Network -> connectivity.getLinkProperties(network)?.dnsServers.orEmpty() }
+        val internet = connectivity.allNetworks.filter { network ->
+            connectivity.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
+        val (vpns, others) = internet.partition {
+            connectivity.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == false
+        }
+        // A VPN's first only when asked (android.dns.vpnFirst): it answers root only when root's traffic goes through
+        // it, which a VPN app may or may not do. The others stay after it, for when the VPN is down.
+        ((if (vpnFirst) vpns.flatMap(dnsOf) else emptyList()) + others.sortedBy { if (it == default) 0 else 1 }.flatMap(dnsOf))
             .mapNotNull { it.hostAddress }
             .distinct()
     } catch (e: Throwable) {

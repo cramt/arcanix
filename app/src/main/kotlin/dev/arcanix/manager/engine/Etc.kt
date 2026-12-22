@@ -397,7 +397,7 @@ object Etc {
     fun writeDns(data: File): Boolean = writeDns(File(data, "etc"), current(data)?.optJSONObject("network"))
 
     private fun writeDns(etc: File, network: JSONObject?): Boolean {
-        val dns = network?.strings("nameservers")?.takeIf { it.isNotEmpty() } ?: Device.dnsServers()
+        val dns = network?.strings("nameservers")?.takeIf { it.isNotEmpty() } ?: Device.dnsServers(network?.optBoolean("vpnDnsFirst") == true)
         if (dns.isEmpty()) return false
         val text = dns.joinToString("") { "nameserver $it\n" }
         val file = File(etc, "resolv.conf")

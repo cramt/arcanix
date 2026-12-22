@@ -44,6 +44,9 @@ in
     && a.units.app-managed-config.afterUnlock
     && lib.hasInfix "com.example.app" (builtins.toJSON a.units.app-managed-config.start);
 
+  vpnDnsFirst = (android { android.dns.vpnFirst = true; }).network == { vpnDnsFirst = true; }
+    && !((android { }).network ? vpnDnsFirst);
+
   magisk = let units = (android { android.magisk.denylist = [ "com.example.app" ]; }).units;
     in units ? magisk-setup && !((android { }).units ? magisk-setup);
 

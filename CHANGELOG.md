@@ -4,6 +4,12 @@ What changed in each release of Arcanix (and, up to 0.1.16, of Nixup, which it i
 changes are under "Unreleased": scripts/release names that
 section after the version, and its text is what the Magisk app shows as the update's changelog.
 
+## Unreleased
+
+- `android.dns.vpnFirst`: Arcanix's services and shells ask the VPN app's DNS servers first (Tailscale's MagicDNS),
+  then the network's. For a VPN that root's traffic goes through (an Always-on VPN of all apps): tailnet names
+  resolve for the services then, which Go programs (Prometheus, ...) need, as they read Arcanix's /etc/resolv.conf.
+
 ## 0.2.0 (2026-12-22)
 
 - Nixup is now Arcanix, a hard fork of [by-architect/Nixup](https://github.com/by-architect/Nixup): the app
