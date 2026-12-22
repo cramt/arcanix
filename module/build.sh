@@ -324,10 +324,10 @@ flake_name() {
 
 eval_needs() { nix_eval --first-look --argstr part needsNixpkgs; }
 eval_profile() {
-  if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.profile"; else nix_eval; fi
+  if [ -n "$FLAKE" ]; then nix_flake eval --json "$BUILT.profile"; else nix_eval; fi
 }
 eval_secrets() {
-  if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.secretsToDeliver"; else nix_eval --argstr part secretsToDeliver; fi
+  if [ -n "$FLAKE" ]; then nix_flake eval --json "$BUILT.secretsToDeliver"; else nix_eval --argstr part secretsToDeliver; fi
 }
 
 GEN_SOURCE=$SRC GEN_LOCK= GEN_CONFIG=

@@ -41,6 +41,8 @@ these, as close to how NixOS and nix-darwin do things as a phone allows.
   [Home Manager](https://cramt.github.io/arcanix/docs.html#home-manager)
 - [Services](https://cramt.github.io/arcanix/docs.html#services) and
   [NixOS's own service modules](https://cramt.github.io/arcanix/docs.html#nixos-modules)
+- Apps' managed configuration, as an MDM sets it (`android.apps.<app>.managedConfig`), and Always-on VPN
+- Magisk itself: Zygisk, the DenyList, and Magisk modules from zips in the store (`android.magisk`)
 - Encrypted [backups](https://cramt.github.io/arcanix/docs.html#backups) of apps and folders
 - Calendars, contacts and tasks from CalDAV/CardDAV servers, synced by Arcanix's app itself with DAVx⁵'s sync
 - Notifications from [ntfy](https://ntfy.sh) topics, on ntfy.sh or a server of your own, with no ntfy app; and
@@ -139,8 +141,30 @@ App and system settings:
   networking.hostName = "phone";
   time.timeZone = "Europe/Istanbul";
   android.settings.display.darkMode = true;
+
+  # What an MDM would set: the keys the app reads from its managed configuration
+  android.apps."com.tailscale.ipn".managedConfig = { Hostname = "phone-vpn"; ForceEnabled = true; };
+  android.settings.network.alwaysOnVpn = "com.tailscale.ipn";
 }
 ```
+
+Magisk, for passing Play Integrity on a rooted phone (Magisk loads it at the next start):
+
+```nix
+{ pkgs, ... }: {
+  android.magisk = {
+    zygisk = true;
+    denylist = [ "com.google.android.gms" "com.android.vending" ];
+    modules.playintegrityfix = pkgs.fetchurl {
+      url = "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip";
+      hash = "sha256-g7TV8ydDgFxbWmk2HXO4q5wJUyXiTyBxGvoavqg3tY8=";
+    };
+  };
+}
+```
+
+A service that drives an app waits for the phone's first unlock after a restart (Android keeps the apps out of reach
+until then): `wantedBy = [ "android-unlocked.target" ];`.
 
 More, with every option: [the documentation](https://cramt.github.io/arcanix/docs.html).
 

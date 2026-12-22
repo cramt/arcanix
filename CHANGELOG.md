@@ -1,7 +1,7 @@
 # Changelog
 
 What changed in each release of Arcanix (and, up to 0.1.16, of Nixup, which it is a fork of). The newest comes first. While a release is being made its
-changes are under "Unreleased": the release build (scripts/build-magisk-release.sh) names that
+changes are under "Unreleased": scripts/release names that
 section after the version, and its text is what the Magisk app shows as the update's changelog.
 
 ## Unreleased
@@ -29,7 +29,24 @@ section after the version, and its text is what the Magisk app shows as the upda
   - The Updates tab and the 6-hourly check only look for a newer Arcanix now. Your apps update with the config.
   - The Google Play account menu, `arcanix-play-login`, `arcanix play`, and the per-source update questions in
     `arcanix` are gone. `arcanix-config` lists the apps you installed as comments.
-  - Builds no longer fetch indexes before evaluating, and `arcanix-rebuild` no longer asks the phone for them.
+  - Builds no longer fetch indexes before evaluating, and `arcanix-rebuild` no longer asks the phone for them, so a
+    flake's config is evaluated pure, without `--impure`.
+- An app in `android.packages` that a build finds already up to date (installed by hand, or by Nixup's or a config's
+  own unit) is Arcanix's from then on, as if the build had installed it: taken out of the config, it is removed.
+- The phone's own fetch of the config's packages uses the config's caches (`nix.settings.substituters` and
+  `trusted-public-keys`, `narinfo-cache-negative-ttl`, ...), as its shells do. Before, it only ever used
+  cache.nixos.org, and a package from another cache had to be put in `/data/adb/arcanix/home/.config/nix/nix.conf` by
+  hand.
+- `android-unlocked.target`: a unit wanted by it (or after it) starts at boot once the phone was unlocked, as Android
+  keeps the apps (their activities, services and data) out of reach until then; with a build, at once.
+- `android.apps.<app>.managedConfig`: the app's managed configuration, the keys and values an MDM would set, written
+  where Android keeps them for the app once the phone is unlocked; the app is stopped when they change.
+- `android.magisk`: Zygisk on or off, whether Magisk enforces the DenyList, apps added to the DenyList, and Magisk
+  modules installed from zips in the store, which is what passing Play Integrity on a rooted phone takes.
+- `android.settings.network.alwaysOnVpn` and `vpnLockdown`: Android's Always-on VPN.
+- Releases: `scripts/release <version>` tags one, and the release workflow builds the module zip with the app signed
+  with Arcanix's own key (a key change from the earlier builds: installing it replaces the app, so allow it root again),
+  publishing `update.json` for the phones' update check. `nix flake check` runs the options' evaluation tests.
 
 ## 0.1.16 (2026-11-20)
 

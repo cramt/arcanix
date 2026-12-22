@@ -85,6 +85,8 @@ let
     { option = "network.privateDns"; table = "global"; key = "private_dns_mode"; value = dns;
       store = d: if d == "off" then "off" else if d == "automatic" then "opportunistic" else "hostname"; }
     { option = "network.privateDns"; table = "global"; key = "private_dns_specifier"; value = if dnsHost then dns else null; }
+    { option = "network.alwaysOnVpn"; table = "secure"; key = "always_on_vpn_app"; value = cfg.network.alwaysOnVpn; }
+    { option = "network.vpnLockdown"; table = "secure"; key = "always_on_vpn_lockdown"; value = cfg.network.vpnLockdown; }
     { option = "network.wifiScanning"; table = "global"; key = "wifi_scan_always_enabled"; value = cfg.network.wifiScanning; }
     { option = "network.bluetoothScanning"; table = "global"; key = "ble_scan_always_enabled"; value = cfg.network.bluetoothScanning; }
     { option = "network.captivePortalCheck"; table = "global"; key = "captive_portal_mode"; value = cfg.network.captivePortalCheck; }
@@ -288,6 +290,13 @@ in
       dataSaver = option types.bool ''
         Data Saver: apps use mobile data in the background only when let
         (android.apps.<app>.network.unrestrictedData); VPN apps like Tailscale too.
+      '';
+      alwaysOnVpn = option types.str ''
+        The VPN app Android starts at boot and keeps connected (Always-on VPN), by its package name, like
+        "com.tailscale.ipn". Android reads it at its start, so a change takes effect from the next one.
+      '';
+      vpnLockdown = option types.bool ''
+        With alwaysOnVpn: block the connections that do not go through the VPN ("Block connections without VPN").
       '';
       wifiScanning = option types.bool "Let apps and services look for Wi-Fi networks for location even while Wi-Fi is off.";
       bluetoothScanning = option types.bool "Let apps and services look for Bluetooth devices for location even while Bluetooth is off.";

@@ -10,6 +10,9 @@ BY=boot
 # tells about the ones that do not.
 run_open service "Start at boot"
 engine services < /dev/null
+# The ones for after the first unlock (android-unlocked.target) once it is: Android keeps the apps out of reach until then.
+setsid sh -c 'until [ "$(getprop sys.user.0.ce_available)" = true ]; do sleep 5; done
+  MODDIR=$0 BY=boot; . "$MODDIR/common.sh"; engine services-unlocked' "$MODDIR" < /dev/null > /dev/null 2>&1 &
 # Android relabels /data at each start (init.rc: restorecon --recursive --skip-ce /data) and skips a
 # folder only by the mark restorecon leaves on one it was run on; /data/adb gets none, so the walk
 # went through every file of Arcanix's store (233,000: four minutes of every start, also after the

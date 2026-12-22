@@ -211,7 +211,11 @@ class Units(private val data: File) {
             timers.start(emptySet())
             return 0
         }
-        val names = order(active(had), had)
+        val all = order(active(had), had)
+        // The ones for after the first unlock (android-unlocked.target, nix/units.nix), and those after them, wait for it:
+        // service.sh starts them then (startUnlocked).
+        val waiting = if (Device.unlocked()) emptySet() else afterUnlock(all, had)
+        val names = all.filter { it !in waiting }
         quietFailures = true
         val count = startAll(names, had)
         // In the journal (the Logs tab); one that did not start is tried again, and told about if it never does.
@@ -1336,6 +1340,36 @@ class Units(private val data: File) {
     private fun cmdline(pid: Int) = runCatching { File("/proc/$pid/cmdline").readText().replace('\u0000', ' ') }.getOrDefault("")
 
     private fun tail(file: File) = runCatching { file.readLines().takeLast(8) }.getOrDefault(emptyList())
+
+    /** Of [names], those for after the first unlock (afterUnlock), and those after or requiring them, and so on. */
+    private fun afterUnlock(names: List<String>, specs: Map<String, JSONObject>): Set<String> {
+        val waiting = names.filter { specs.getValue(it).optBoolean("afterUnlock") }.toMutableSet()
+        do {
+            val more = names.filter { it !in waiting && specs.getValue(it).let { unit -> (unit.strings("after") + unit.strings("requires")).any { dep -> dep in waiting } } }
+            waiting += more
+        } while (more.isNotEmpty())
+        return waiting
+    }
+
+    /**
+     * At boot, once the phone was unlocked: the units for after it (see [start]) that are not running yet. Returns how
+     * many did not start.
+     */
+    fun startUnlocked(): Int {
+        val had = applied()
+        if (had.isEmpty()) return 0
+        val names = order(afterUnlock(order(active(had), had), had), had).filter { supervisorPid(it) == null }
+        if (names.isEmpty()) return 0
+        quietFailures = true
+        val count = startAll(names, had)
+        Notify.event(
+            "service", if (count == 0) "ok" else "warn",
+            if (count == 0) "Services started once unlocked" else "$count of ${names.size} services did not start once unlocked: tried again in a while",
+            if (count == 0) names.joinToString(", ") else broken.joinToString(", "), quiet = true,
+        )
+        broken.forEach { retryLater(it) }
+        return count
+    }
 
     /** The units to run: those wanted by multi-user.target, and those they want or require, and so on. */
     private fun active(specs: Map<String, JSONObject>): Set<String> {

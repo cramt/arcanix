@@ -143,7 +143,7 @@ if [[ -n $flake ]]; then
     fi
   fi
   built="$ref#$configs.\"$name\".config.system.build"
-  evaluate() { nixx eval "${overrides[@]}" --impure "$@" "$built.$what"; }
+  evaluate() { nixx eval "${overrides[@]}" "$@" "$built.$what"; }
   what_built="$ref#$name"
 else
   [[ -f $file ]] || die "there is no $file"

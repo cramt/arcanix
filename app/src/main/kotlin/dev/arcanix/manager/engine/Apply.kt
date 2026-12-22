@@ -37,6 +37,9 @@ class Apply(private val data: File, private val incoming: File? = null) {
 
         val steps = ArrayList<Installer.Step>()
         val upToDate = ArrayList<String>()
+        // The config's apps already on the phone as its APK has them: the config's from now on, as if this build had
+        // installed them, so one that leaves the config goes (an app installed before, by hand or by another tool).
+        val current = ArrayList<String>()
         val problems = ArrayList<String>()
         // A dry run fetches no Nix packages: an APK Nix has not fetched or built yet is the build's to fetch first.
         val toFetch = ArrayList<String>()
@@ -47,7 +50,10 @@ class Apply(private val data: File, private val incoming: File? = null) {
             }
             when (val plan = NixApks.plan(data, id, path, Device.installed(id) ?: strict.hidden(id))) {
                 is NixApks.Plan.Install -> steps += plan.step
-                is NixApks.Plan.Current -> upToDate += "$id ${plan.version}"
+                is NixApks.Plan.Current -> {
+                    upToDate += "$id ${plan.version}"
+                    current += id
+                }
                 is NixApks.Plan.Problem -> problems += plan.text
             }
         }
@@ -139,7 +145,7 @@ class Apply(private val data: File, private val incoming: File? = null) {
             units.prepare(android)
             // The activation scripts run with every build, as on NixOS.
             val scriptsFailed = activation.apply(android, dryRun = false)
-            finish(ids)
+            finish(ids, current)
             return if (scriptsFailed > 0) APPLIED_WITH_FAILURES else 0
         }
         if (!installer.roomFor(steps)) return 2
@@ -193,7 +199,7 @@ class Apply(private val data: File, private val incoming: File? = null) {
         // gets its settings from before back first, as a debloated app does, since it may come back.
         for (id in strict.removing) failed += settings.restoreApp(id)
         val notRemoved = removals.size - removed.size + strict.remove()
-        finish(ids)
+        finish(ids, current)
         adb.restartLater()
         if (failed > 0 || unitsFailed > 0 || notRemoved > 0) {
             val what = listOfNotNull(
@@ -230,8 +236,13 @@ class Apply(private val data: File, private val incoming: File? = null) {
         apps.getJSONObject(app).optJSONArray("defaultFor")?.let { roles -> (0 until roles.length()).any { roles.getString(it) == "home" } } == true
     }
 
-    /** The versions for the generation, and the update check's network watch, from the first build on. */
-    private fun finish(ids: List<String>) {
+    /**
+     * The config's apps that were up to date taken as the module's, the versions for the generation, and the update
+     * check's network watch, from the first build on.
+     */
+    private fun finish(ids: List<String>, current: List<String>) {
+        val owned = installer.readOwned()
+        if (!current.all { it in owned }) installer.writeOwned(owned + current)
         installer.writeResolved(ids)
         Updates.watch(data)
     }

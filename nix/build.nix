@@ -178,7 +178,7 @@ in
         strict = if config.android.strict.enable then { inherit (config.android.strict) keep; } else null;
         # debloat only when true: false is the same as not managed; backup goes in backup.
         apps = lib.filterAttrs (_: settings: settings != { }) (lib.mapAttrs (_: app:
-          managed (removeAttrs app [ "backup" ] // { debloat = if app.debloat == true then true else null; })
+          managed (removeAttrs app [ "backup" "managedConfig" ] // { debloat = if app.debloat == true then true else null; })
         ) config.android.apps);
         # The backups (nix/backup.nix): the repository, and each app and folder backed up.
         backup = config.system.build.backup;
@@ -227,6 +227,8 @@ in
         # Nix on the shells (nix/nix.nix): its commands, and the paths the phone keeps (the
         # registry's flakes, the config's nixpkgs among them); null with nix.enable = false.
         inherit (config.system.build) nix;
+        # Nix's settings for that fetch: the config's caches (nix/nix.nix).
+        nixFetch = config.system.build.nixFetch;
         # The shell (see shellPart above); none without Nix packages.
         shell = if shellPart == null then null else lib.mapAttrs (_: value:
           if value == null then null else builtins.unsafeDiscardStringContext value) shellPart;

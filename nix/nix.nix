@@ -56,6 +56,12 @@ let
     else toString value;
   settingLines = settings: lib.concatStrings (lib.mapAttrsToList (key: value: "${lib.escape [ "=" ] key} = ${valueText value}\n") settings);
   isExtra = lib.hasPrefix "extra-";
+  # Of nix.settings, those that are about getting store paths from a cache (system.build.nixFetch).
+  fetchSettings = [
+    "substituters" "extra-substituters" "trusted-public-keys" "extra-trusted-public-keys"
+    "narinfo-cache-negative-ttl" "narinfo-cache-positive-ttl" "connect-timeout" "stalled-download-timeout"
+    "download-attempts" "http-connections" "netrc-file"
+  ];
   nixConf = "# Nix's settings in Arcanix's view of the phone: the config's nix.settings and nix.extraOptions (nix/nix.nix).\n"
     + settingLines (lib.filterAttrs (key: _: !isExtra key) cfg.settings)
     + settingLines (lib.filterAttrs (key: _: isExtra key) cfg.settings)
@@ -502,6 +508,12 @@ in
       # What the engine does with it: Nix's commands, linked into /etc/arcanix/bin, and the paths the phone keeps
       # (the registry's flakes: the config's nixpkgs). None: Nix is off.
       system.build.nix = if !cfg.enable then null else { inherit commands kept; };
+
+      # The settings that decide where the phone's own fetch (fetch_packages in common.sh) gets the config's packages
+      # from, and how: the module's Nix runs with a nix.conf of its own there, so without these a cache the config names
+      # (nix.settings.substituters) would only be the shells'. With Nix off, the module's defaults (cache.nixos.org).
+      system.build.nixFetch = if !cfg.enable then "" else settingLines (lib.filterAttrs
+        (key: value: value != null && builtins.elem key fetchSettings) cfg.settings);
 
       # For the phone's own builds (fetch_packages in common.sh): the machines, and the ssh Nix reaches them with.
       system.build.nixBuilders = if !remoteBuilds then null else {

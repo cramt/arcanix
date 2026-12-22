@@ -136,6 +136,8 @@ object Main {
                     Updates.watch(data, boot = true)
                     Units(data).start()
                 }
+                // (service.sh, once the phone was unlocked since it started.)
+                "services-unlocked" -> Units(data).startUnlocked()
                 "secrets" -> Secrets.stage(
                     File(files.getOrNull(0) ?: usage()), File(files.getOrNull(1) ?: usage()),
                     args.firstOrNull { it.startsWith("--store=") }?.let { File(it.removePrefix("--store=")) },
@@ -156,6 +158,9 @@ object Main {
                         println(builders.getString("ssh"))
                         print(builders.getString("machines"))
                     }.let { 0 }
+                // The config's settings for the phone's own fetch (nix.settings' caches), as nix.conf lines.
+                "fetch-conf" -> JSONObject(File(files.firstOrNull() ?: usage()).readText()).getJSONObject("android")
+                    .optString("nixFetch").let { print(it); 0 }
                 "update-due" -> Updates(data).due()
                 "update-network" -> Updates(data).joined()
                 "self-update" -> SelfUpdate(data).let { if ("--install" in args) it.install() else it.check() }

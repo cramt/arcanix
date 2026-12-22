@@ -129,6 +129,19 @@ in
       '';
     };
 
+    managedConfig = mkOption {
+      type = types.attrsOf (types.oneOf [ types.bool types.int types.str ]);
+      default = { };
+      example = { AuthKey = "tskey-…"; ForceEnabled = true; };
+      description = ''
+        The app's managed configuration, as a work profile's admin (an MDM) would set it: the keys and values the app
+        reads with RestrictionsManager (its own documentation lists them, often as "MDM" or "managed" settings). The
+        app gets them as Android keeps them for it (/data/system/users/0/res_<app>.xml), once the phone was unlocked
+        since it started, and is stopped when they change, as it reads them when it starts. Set none (the default)
+        and they are not managed: what the phone has stays, and those the config set before are taken away.
+      '';
+    };
+
     defaultFor = mkOption {
       type = types.listOf (types.enum [ "browser" "dialer" "sms" "home" "assistant" "callScreening" ]);
       default = [ ];

@@ -384,6 +384,8 @@ fetch_packages() {
   [ -n "$paths$drvs" ] || return 0
   log "== Packages"
   nix_env
+  # The config's caches (nix.settings.substituters and their keys), which a build fetches from as the shells do.
+  engine fetch-conf "$1" >> "$DATA/home/nix.conf" 2> /dev/null || :
   nix_etc > /dev/null || { log "Nix could not get its /etc (the network's DNS servers): is the phone online?"; return 1; }
   # The derivations here; the others' outputs come from the cache by their paths.
   here=

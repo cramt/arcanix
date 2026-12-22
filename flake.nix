@@ -48,6 +48,23 @@
       default = arcanix-rebuild;
     });
 
+    # nix flake check: the options evaluated as a phone's config would be (nix/tests.nix), and the module's scripts
+    # read by sh, as Magisk's busybox sh runs them.
+    checks = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+      let
+        pkgs = nixpkgs.legacyPackages.${system};
+        tests = import ./nix/tests.nix { inherit nixpkgs; inherit (self.lib) arcanixSystem; };
+        failed = builtins.attrNames (nixpkgs.lib.filterAttrs (_: passed: !passed) tests);
+      in {
+        eval = if failed == [ ] then pkgs.runCommand "arcanix-eval-tests" { } "echo ${toString (builtins.length (builtins.attrNames tests))} passed > $out"
+          else throw "nix/tests.nix failed: ${toString failed}";
+        scripts = pkgs.runCommand "arcanix-scripts" { nativeBuildInputs = [ pkgs.busybox pkgs.bash ]; } ''
+          for f in ${./module}/*.sh ${./module}/system/bin/*; do busybox sh -n "$f"; done
+          for f in ${./scripts}/arcanix ${./scripts}/arcanix-rebuild ${./scripts}/arcanix-config ${./scripts}/make-zip ${./scripts}/release ${./scripts}/release-notes; do bash -n "$f"; done
+          touch $out
+        '';
+      });
+
     # The same as a package, built with the nixpkgs it is added to: pkgs.arcanix-rebuild.
     overlays.default = final: prev: {
       arcanix-rebuild = final.callPackage ./scripts/package.nix { };

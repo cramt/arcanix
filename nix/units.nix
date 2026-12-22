@@ -231,8 +231,13 @@ let
     "multi-user.target" "default.target" "graphical.target" "basic.target" "sysinit.target" "network.target"
     "network-online.target" "network-pre.target" "local-fs.target" "remote-fs.target" "sockets.target"
     "timers.target" "paths.target" "nss-lookup.target" "nss-user-lookup.target" "time-sync.target"
-    "time-set.target" "getty.target"
+    "time-set.target" "getty.target" unlockTarget
   ];
+  # Android's own: reached once the phone's user was unlocked since it started. Until then Android keeps the apps
+  # (their activities, services and data) out of reach, so a unit that drives an app is wanted by it, or after it
+  # (wantedBy = [ "android-unlocked.target" ]); at boot it starts once the phone is unlocked, and with a build (which
+  # needs the phone unlocked) at once.
+  unlockTarget = "android-unlocked.target";
 
   unitModule = { name, config, ... }: {
     options = {
@@ -963,6 +968,7 @@ let
       wants = map nameOf (unit.wants ++ unit.upholds ++ unit.requires ++ unit.bindsTo ++ unit.requisite) ++ extraWants;
       requires = map nameOf (unit.requires ++ unit.bindsTo ++ unit.requisite) ++ requiredByUnits name;
       wanted = wantedOtherwise || lib.elem name socketServices;
+      afterUnlock = lib.elem unlockTarget (unit.wantedBy ++ unit.requiredBy ++ unit.after ++ unit.wants ++ unit.requires);
       # Below the apps, unless the unit says (systemd's Nice: -20, first, to 19, last).
       nice = sc.Nice or 10;
       inherit (unit) notifications;
