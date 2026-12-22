@@ -12,6 +12,11 @@ in
 {
   emptyConfig = (profileOf { }).schemaVersion == 1 && (android { }).nixApks == { };
 
+  # What a fresh install starts with (make-zip's profile.json) and the phone's first look are evaluated without
+  # nixpkgs: nothing in an empty config may need it.
+  emptyConfigWithoutNixpkgs = let c = import ./eval.nix { inherit lib; nixpkgs = null; modules = [ { } ]; };
+    in c.config.system.build.profile.schemaVersion == 1 && !c.config.system.build.needsNixpkgs;
+
   packagesAreNixApks = (android { android.packages = [ { id = "com.example.app"; inherit apk; } ]; }).nixApks
     == { "com.example.app" = "${apk}"; };
 

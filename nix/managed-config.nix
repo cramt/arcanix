@@ -1,7 +1,9 @@
 # android.apps.<app>.managedConfig: an app's managed configuration (nix/app.nix), written where Android keeps it for
 # the app, by a unit for after the first unlock (android-unlocked.target, nix/units.nix): the app reads it at its start,
 # and the apps are out of reach before. It runs with every build and at boot, so a reinstall (which drops the file) is
-# put right too; the apps whose config left are written down, so their file goes.
+# put right too. It writes down the apps it set, so one whose config left (while another app still has one) gets its
+# file taken away. With no app's left, the unit goes too (a config without one needs no nixpkgs), and the last files
+# stay until the app is reinstalled or cleared.
 { config, lib, pkgs, ... }:
 let
   configs = lib.filterAttrs (_: app: app.managedConfig != { }) config.android.apps;
@@ -21,7 +23,7 @@ let
   fileOf = id: "/data/system/users/0/res_${id}.xml";
 in
 {
-  systemd.services.app-managed-config = {
+  systemd.services.app-managed-config = lib.mkIf (configs != { }) {
     description = "The apps' managed configuration (android.apps.<app>.managedConfig)";
     wantedBy = [ "android-unlocked.target" ];
     serviceConfig = {

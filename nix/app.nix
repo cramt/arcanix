@@ -138,7 +138,8 @@ in
         reads with RestrictionsManager (its own documentation lists them, often as "MDM" or "managed" settings). The
         app gets them as Android keeps them for it (/data/system/users/0/res_<app>.xml), once the phone was unlocked
         since it started, and is stopped when they change, as it reads them when it starts. Set none (the default)
-        and they are not managed: what the phone has stays, and those the config set before are taken away.
+        and they are not managed: what the phone has stays. Those the config set for an app before are taken away
+        while another app still has some (with none left, they stay until the app is reinstalled or its data cleared).
       '';
     };
 
