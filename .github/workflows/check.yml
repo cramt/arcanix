@@ -1,4 +1,4 @@
-# Every push: the options' eval tests and the scripts' syntax (nix flake check), and the app builds.
+# Every push (the Android SDK is the runner image's own, at $ANDROID_HOME): the options' eval tests and the scripts' syntax (nix flake check), and the app builds.
 name: check
 on:
   push:
@@ -15,5 +15,4 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - run: ./gradlew --no-daemon :app:assembleDebug
