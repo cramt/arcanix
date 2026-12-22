@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Puts together the Magisk module zip, as a release has it: module/, the Nix modules, the
+# default config, the app, a static Nix for the phone and nixpkgs' lib.
+#
+#   scripts/make-zip                     builds the app (debug-signed) and writes arcanix-v<version>.zip here
+#   scripts/make-zip path/to/app.apk     uses that APK instead
+#
+# Nix and nixpkgs' lib come from the nixpkgs flake.lock pins, so a zip is the lock's. nixStatic for
+# aarch64-linux is on cache.nixos.org, so it's fetched rather than built.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+
+apk=${1:-}
+if [ -z "$apk" ]; then
+  ./gradlew --quiet assembleDebug
+  apk=app/build/outputs/apk/debug/app-debug.apk
+fi
+[ -f "$apk" ] || { echo "no APK at $apk" >&2; exit 1; }
+
+version=$(sed -n 's/^version=//p' module/module.prop)
+nixpkgs=$(nix eval --raw --inputs-from . nixpkgs#path)
+staticNix=$(nix build --no-link --print-out-paths --inputs-from . "nixpkgs#legacyPackages.aarch64-linux.nixStatic^out")
+nixVersion=$(nix eval --raw --inputs-from . nixpkgs#legacyPackages.aarch64-linux.nixStatic.version)
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+out="$work/zip"
+mkdir -p "$out/bin" "$out/nixpkgs"
+
+cp -r module/. "$out/"
+cp -r nix config licenses LICENSE NOTICE "$out/"
+cp "$apk" "$out/app.apk"
+install -m 0755 "$staticNix/bin/nix" "$out/bin/nix"
+cp -r "$nixpkgs/lib" "$nixpkgs/COPYING" "$out/nixpkgs/"
+chmod -R u+w "$out"
+
+# What a fresh install starts with: a profile that manages nothing.
+echo '{ }' > "$work/empty.nix"
+nix-instantiate --eval --strict --json --readonly-mode -I nixpkgs="$out/nixpkgs" \
+  nix/profile.nix --argstr configFile "$work/empty.nix" > "$out/profile.json"
+
+printf '\nThis module'"'"'s bin/nix is Nix %s, from %s; its source: https://github.com/NixOS/nix/tree/%s\n' \
+  "$nixVersion" "$(basename "$staticNix")" "$nixVersion" >> "$out/NOTICE"
+
+zip="$root/arcanix-v$version.zip"
+rm -f "$zip"
+(cd "$out" && nix shell nixpkgs#zip --inputs-from "$root" --command zip -qr -X "$zip" .)
+echo "$zip"

@@ -14,3 +14,4 @@ commit-changes.md
 key.properties
 /synctools/build/
 /dav4jvm/build/
+/arcanix-v*.zip
