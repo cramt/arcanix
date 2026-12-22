@@ -558,6 +558,9 @@ switch_to() {
   # (Not older than profile.json, which says it goes with it: see system_current.)
   touch "$SYSTEM"
   if [ -n "$SPECIALISATION" ]; then printf '%s\n' "$SPECIALISATION" > "$SPECIALISATION_IN_USE"; else rm -f "$SPECIALISATION_IN_USE"; fi
+  # The DNS servers by the profile now in place: what wrote them during the build (the network watch, a unit's
+  # restart) read the last build's profile (networking.nameservers, android.dns.vpnFirst).
+  engine dns-update > /dev/null 2>&1
   keep_packages
   # (Its profile is in place now: a failure here is the build's too, after its generation.)
   sh "$MODDIR/apply.sh" "$BY" || partly=1

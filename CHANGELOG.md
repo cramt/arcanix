@@ -4,6 +4,11 @@ What changed in each release of Arcanix (and, up to 0.1.16, of Nixup, which it i
 changes are under "Unreleased": scripts/release names that
 section after the version, and its text is what the Magisk app shows as the update's changelog.
 
+## Unreleased
+
+- A build that changes `networking.nameservers` or `android.dns.vpnFirst` leaves Arcanix's resolv.conf as the new
+  config says: the network watch, running during the build, could write the last build's DNS servers back over it.
+
 ## 0.2.1 (2026-12-22)
 
 - `android.dns.vpnFirst`: Arcanix's services and shells ask the VPN app's DNS servers first (Tailscale's MagicDNS),
