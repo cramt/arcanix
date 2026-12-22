@@ -4,7 +4,7 @@ What changed in each release of Arcanix (and, up to 0.1.16, of Nixup, which it i
 changes are under "Unreleased": scripts/release names that
 section after the version, and its text is what the Magisk app shows as the update's changelog.
 
-## Unreleased
+## 0.2.0 (2026-12-22)
 
 - Nixup is now Arcanix, a hard fork of [by-architect/Nixup](https://github.com/by-architect/Nixup): the app
   (`dev.arcanix.manager`), the Magisk module (`arcanix`), its data (`/data/adb/arcanix`), its commands
