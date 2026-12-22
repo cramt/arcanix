@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The changelog's section of release <version>, without its heading: the release's notes, and what the Magisk app
+# shows as the update's changelog.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+awk -v v="$1" '/^## / { on = index($0, "## " v " ") == 1; next } on' CHANGELOG.md | sed '/./,$!d'

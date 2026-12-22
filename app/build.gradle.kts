@@ -1,7 +1,16 @@
+import java.util.Properties
+
 // The app: builds the phone config with the Magisk module, and opens the config folder.
 plugins {
     id("com.android.application")
 }
+
+// The version is the Magisk module's (module/module.prop), so the app and the module it comes in never differ.
+val moduleProp = Properties().apply { rootProject.file("module/module.prop").inputStream().use { load(it) } }
+
+// A release is signed with Arcanix's key when the build has it (ARCANIX_KEYSTORE: the keystore's path, and its
+// password in ARCANIX_KEYSTORE_PASSWORD; the release workflow's secrets), so every release can update the last.
+val releaseKeystore = System.getenv("ARCANIX_KEYSTORE")?.takeIf { it.isNotEmpty() }?.let { file(it) }
 
 android {
     namespace = "dev.arcanix.manager"
@@ -11,8 +20,25 @@ android {
         applicationId = "dev.arcanix.manager"
         minSdk = 30
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.1.16"
+        versionCode = moduleProp.getProperty("versionCode").toInt()
+        versionName = moduleProp.getProperty("version")
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("ARCANIX_KEYSTORE_PASSWORD")
+                keyAlias = "arcanix"
+                keyPassword = System.getenv("ARCANIX_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     // DAVx⁵'s synctools needs it (ical4j uses java.time and java.nio beyond what every Android has).

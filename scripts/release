@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Makes release <version>: the module's version (module/module.prop, which the app's is too) and the next versionCode,
+# the changelog's Unreleased section named after it, a commit and the tag v<version>. Pushing the tag
+# (git push origin main v<version>) has the release workflow build, sign and publish it, with the update.json the
+# phones' update check reads.
+#
+#   scripts/release 0.2.0
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version=${1:?usage: scripts/release <version>}
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$version is not <major>.<minor>.<patch>" >&2; exit 1; }
+git diff --quiet && git diff --cached --quiet || { echo "commit or stash what is changed first" >&2; exit 1; }
+grep -qx '## Unreleased' CHANGELOG.md || { echo "CHANGELOG.md has no '## Unreleased' section to release" >&2; exit 1; }
+code=$(( $(sed -n 's/^versionCode=//p' module/module.prop) + 1 ))
+sed -i "s/^version=.*/version=$version/; s/^versionCode=.*/versionCode=$code/" module/module.prop
+sed -i "s/^## Unreleased\$/## $version ($(date +%F))/" CHANGELOG.md
+git commit -qm "Release $version" module/module.prop CHANGELOG.md
+git tag "v$version"
+echo "Release $version (versionCode $code) is tagged: git push origin main v$version"

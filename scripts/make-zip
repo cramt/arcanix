@@ -2,8 +2,12 @@
 # Puts together the Magisk module zip, as a release has it: module/, the Nix modules, the
 # default config, the app, a static Nix for the phone and nixpkgs' lib.
 #
-#   scripts/make-zip                     builds the app (debug-signed) and writes arcanix-v<version>.zip here
+#   scripts/make-zip                     builds the app and writes arcanix-v<version>.zip here
 #   scripts/make-zip path/to/app.apk     uses that APK instead
+#
+# The app is the release build, signed with Arcanix's key, when ARCANIX_KEYSTORE names it (see
+# app/build.gradle.kts; the release workflow has it), and else the debug build, signed with this
+# machine's debug key: a phone with the other installs it as a new app (customize.sh).
 #
 # Nix and nixpkgs' lib come from the nixpkgs flake.lock pins, so a zip is the lock's. nixStatic for
 # aarch64-linux is on cache.nixos.org, so it's fetched rather than built.
@@ -13,8 +17,13 @@ cd "$root"
 
 apk=${1:-}
 if [ -z "$apk" ]; then
-  ./gradlew --quiet assembleDebug
-  apk=app/build/outputs/apk/debug/app-debug.apk
+  if [ -n "${ARCANIX_KEYSTORE:-}" ]; then
+    ./gradlew --quiet :app:assembleRelease
+    apk=app/build/outputs/apk/release/app-release.apk
+  else
+    ./gradlew --quiet :app:assembleDebug
+    apk=app/build/outputs/apk/debug/app-debug.apk
+  fi
 fi
 [ -f "$apk" ] || { echo "no APK at $apk" >&2; exit 1; }
 
