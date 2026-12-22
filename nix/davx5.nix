@@ -1,5 +1,5 @@
-# services.davx5: the old name of services.caldav (nix/caldav.nix), from when Nixup set up the DAVx⁵
-# app's accounts. Nixup's app syncs the calendars and contacts itself now, with DAVx⁵'s sync and no
+# services.davx5: the old name of services.caldav (nix/caldav.nix), from when Arcanix set up the DAVx⁵
+# app's accounts. Arcanix's app syncs the calendars and contacts itself now, with DAVx⁵'s sync and no
 # DAVx⁵ app: a config that still says services.davx5 builds as before, its options taken as
 # services.caldav's (the same ones), and each build warns with what to write instead, as NixOS's
 # renamed options do. Its two options that only DAVx⁵ had (install, automatic) do nothing now.
@@ -95,19 +95,19 @@ in
     };
 
     warnings = [
-      ("services.davx5 is services.caldav now: Nixup's app syncs the calendars and contacts itself, with DAVx⁵'s sync and no DAVx⁵ app. "
+      ("services.davx5 is services.caldav now: Arcanix's app syncs the calendars and contacts itself, with DAVx⁵'s sync and no DAVx⁵ app. "
         + "Write services.caldav in its place (its options are the same); this build takes services.davx5's as services.caldav's.")
     ]
     ++ lib.optional (cfg.install != null)
       ("services.davx5.install = \"${cfg.install}\" does nothing now: no DAVx⁵ app is needed. The DAVx⁵ an earlier build installed for it "
-        + "leaves (its data kept), with its accounts' calendars and contacts on the phone: Nixup's own accounts take their place.")
+        + "leaves (its data kept), with its accounts' calendars and contacts on the phone: Arcanix's own accounts take their place.")
     ++ lib.optional (automatic != [ ])
       "services.davx5.accounts.<name>.automatic (${lib.concatStringsSep ", " automatic}) does nothing now: every account is added with no taps."
     ++ lib.optional (cfg.syncCollections == "none")
-      ("services.davx5.syncCollections = \"none\": the calendars and address books picked in DAVx⁵ by hand are not known to Nixup's sync, which then syncs none: "
+      ("services.davx5.syncCollections = \"none\": the calendars and address books picked in DAVx⁵ by hand are not known to Arcanix's sync, which then syncs none: "
         + "name them in services.caldav.accounts.<name>.collections.")
     ++ lib.optional listed
-      ("services.davx5: DAVx⁵ is in android.packages, and its own accounts sync the same calendars and contacts as Nixup's: "
+      ("services.davx5: DAVx⁵ is in android.packages, and its own accounts sync the same calendars and contacts as Arcanix's: "
         + "each shows twice. Take DAVx⁵ out of android.packages (its accounts go with it), or its accounts out of DAVx⁵.");
   };
 }

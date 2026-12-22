@@ -12,7 +12,7 @@
     <color name="search_match">#66FFD54F</color>
 
     <!-- The main screen's own colors: the night blue of the icon for what can be pressed and the tab shown, its flame
-         for news (an update, Nixup's own), on a light background with white cards. -->
+         for news (an update, Arcanix's own), on a light background with white cards. -->
     <color name="background">#F4F5FA</color>
     <color name="surface">#FFFFFF</color>
     <color name="surface_variant">#E9EBF4</color>

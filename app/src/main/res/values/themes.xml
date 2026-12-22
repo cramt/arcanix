@@ -2,7 +2,7 @@
 <!-- The main screen: the phone's own look (its fonts, dialogs and menus), with the app's colors, drawn behind the
      status and navigation bars, and its own bar at the top (a Toolbar, which holds the menu). -->
 <resources>
-    <style name="Theme.Nixup" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <style name="Theme.Arcanix" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/background</item>

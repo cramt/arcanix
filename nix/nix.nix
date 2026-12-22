@@ -1,14 +1,14 @@
-# Nix itself on the phone, as NixOS's nix.* options have it: every shell of Nixup's view (the app's terminal, an ssh
-# session, su -c nixup-shell) has Nix's commands, with Nixup's store as theirs (/nix there), as on any Linux with Nix:
+# Nix itself on the phone, as NixOS's nix.* options have it: every shell of Arcanix's view (the app's terminal, an ssh
+# session, su -c arcanix-shell) has Nix's commands, with Arcanix's store as theirs (/nix there), as on any Linux with Nix:
 #   nix shell nixpkgs#htop            a shell with htop on PATH (nix run nixpkgs#cowsay -- hi runs one program)
 #   nix profile add nixpkgs#htop      installed for the user, on PATH from then on (or: nix-env -iA nixpkgs.htop)
 #   nix-shell -p htop                 a shell of nixpkgs' with htop (it fetches nixpkgs' build tools first: big)
-#   nix-collect-garbage -d            frees up space (Nixup's own packages stay)
+#   nix-collect-garbage -d            frees up space (Arcanix's own packages stay)
 # nixpkgs there is the config's own (nixpkgs.flake.source), as on a NixOS built from a flake: the registry's nixpkgs
 # and NIX_PATH's <nixpkgs> are it, so nothing fetches nixpkgs again and the packages are those the config has. The phone
-# keeps it (a root of Nixup's store), and a build on a PC sends it along when the phone has not got it yet.
+# keeps it (a root of Arcanix's store), and a build on a PC sends it along when the phone has not got it yet.
 #
-# The commands are the module's own Nix (the one Nixup builds with: nothing to download), linked into /etc/nixup/bin
+# The commands are the module's own Nix (the one Arcanix builds with: nothing to download), linked into /etc/arcanix/bin
 # by the engine; with nix.package set, that Nix (from nixpkgs) comes first, as on NixOS, and the daemon, nix.gc and
 # nix.optimise run it. Builds run as the nixbld users (nix.nrBuildUsers, with a uid from 400 to 999 each, which Android
 # lets use the network), and without Nix's sandbox (sandbox = false): Android's kernels lack the namespaces it needs.
@@ -18,27 +18,27 @@
 # overlay's, an unfree one) is built on those machines over ssh and copied to the phone, where a build otherwise stops at
 # it (the phone builds no package from its source), and the shells' builds go to them too (/etc/nix/machines). Nix's ssh
 # is nixpkgs' openssh, fetched with the packages; a machine's sshKey is a file on the phone, readable by root (in
-# /data/adb/nixup/secrets, say), and its publicHostKey (or root's known_hosts, /data/adb/nixup/home/.ssh) is how the
+# /data/adb/arcanix/secrets, say), and its publicHostKey (or root's known_hosts, /data/adb/arcanix/home/.ssh) is how the
 # phone knows it. The files a config makes are still built on the phone.
-{ config, options, lib, pkgs, _nixup, ... }:
+{ config, options, lib, pkgs, _arcanix, ... }:
 let
   inherit (lib) mkOption types;
   cfg = config.nix;
   flake = config.nixpkgs.flake;
 
-  # The store path a path is in, as Nixup's view has it (/nix/store/<hash>-<name>), also from where that is outside of
-  # the view (/data/adb/nixup/nix/nix/store/…, where the phone reads a configuration.nix's nixpkgs); null for a path in
+  # The store path a path is in, as Arcanix's view has it (/nix/store/<hash>-<name>), also from where that is outside of
+  # the view (/data/adb/arcanix/nix/nix/store/…, where the phone reads a configuration.nix's nixpkgs); null for a path in
   # no store (a nixpkgs on NIX_PATH as a channel's link).
   storePathOf = path:
     let found = builtins.match ".*(/nix/store/[a-z0-9]{32}-[^/]+).*" (builtins.unsafeDiscardStringContext (toString path));
     in if found == null then null else builtins.head found;
-  configNixpkgs = if _nixup.nixpkgs == null then null else storePathOf (_nixup.nixpkgs.outPath or _nixup.nixpkgs);
+  configNixpkgs = if _arcanix.nixpkgs == null then null else storePathOf (_arcanix.nixpkgs.outPath or _arcanix.nixpkgs);
   # (The phone keeps it as a kept path, which a PC sends once; not as a store path a file names.)
   noContext = path: builtins.unsafeDiscardStringContext (toString path);
 
-  # nix.package set: that Nix everywhere; else the module's own, in /etc/nixup/bin.
+  # nix.package set: that Nix everywhere; else the module's own, in /etc/arcanix/bin.
   packageSet = options.nix.package.highestPrio < (lib.mkOptionDefault null).priority;
-  nixBin = if packageSet then "${cfg.package.out}/bin" else "/etc/nixup/bin";
+  nixBin = if packageSet then "${cfg.package.out}/bin" else "/etc/arcanix/bin";
 
   # NixOS's types for nix.conf's values (nixos/modules/config/nix.nix).
   confAtom = types.nullOr (types.oneOf [ types.bool types.int types.float types.str types.path types.package ]) // {
@@ -56,7 +56,7 @@ let
     else toString value;
   settingLines = settings: lib.concatStrings (lib.mapAttrsToList (key: value: "${lib.escape [ "=" ] key} = ${valueText value}\n") settings);
   isExtra = lib.hasPrefix "extra-";
-  nixConf = "# Nix's settings in Nixup's view of the phone: the config's nix.settings and nix.extraOptions (nix/nix.nix).\n"
+  nixConf = "# Nix's settings in Arcanix's view of the phone: the config's nix.settings and nix.extraOptions (nix/nix.nix).\n"
     + settingLines (lib.filterAttrs (key: _: !isExtra key) cfg.settings)
     + settingLines (lib.filterAttrs (key: _: isExtra key) cfg.settings)
     + cfg.extraOptions;
@@ -121,8 +121,8 @@ in
         default = true;
         description = ''
           Whether Nix is on the phone's shells, as on NixOS: its commands (nix, nix-shell, nix-env, nix-build, ...) in
-          the app's terminal, ssh sessions and nixup-shell, its settings (/etc/nix/nix.conf), the registry and
-          NIX_PATH, its daemon for the users that log in, and its build users. Nixup's own builds run Nix either way.
+          the app's terminal, ssh sessions and arcanix-shell, its settings (/etc/nix/nix.conf), the registry and
+          NIX_PATH, its daemon for the users that log in, and its build users. Arcanix's own builds run Nix either way.
         '';
       };
 
@@ -132,7 +132,7 @@ in
         defaultText = lib.literalExpression "pkgs.nix";
         description = ''
           The Nix of the shells, the daemon, nix.gc and nix.optimise, as on NixOS. Not set, they run the module's own
-          Nix (the one Nixup builds with), so nothing is downloaded for it; a module that reads it gets pkgs.nix.
+          Nix (the one Arcanix builds with), so nothing is downloaded for it; a module that reads it gets pkgs.nix.
         '';
       };
 
@@ -304,17 +304,17 @@ in
       daemonCPUSchedPolicy = mkOption {
         type = types.enum [ "other" "batch" "idle" ];
         default = "other";
-        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Nixup's services do.";
+        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Arcanix's services do.";
       };
       daemonIOSchedClass = mkOption {
         type = types.enum [ "best-effort" "idle" ];
         default = "best-effort";
-        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Nixup's services do.";
+        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Arcanix's services do.";
       };
       daemonIOSchedPriority = mkOption {
         type = types.int;
         default = 4;
-        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Nixup's services do.";
+        description = "As on NixOS. Taken: the daemon runs below the apps on the screen, as Arcanix's services do.";
       };
       daemonUser = mkOption {
         type = types.str;
@@ -351,7 +351,7 @@ in
             sshKey = mkOption {
               type = types.nullOr types.str;
               default = null;
-              example = "/data/adb/nixup/secrets/builder_ed25519";
+              example = "/data/adb/arcanix/secrets/builder_ed25519";
               description = "The private key to log in with, as on NixOS: a file on the phone, readable by root, not in Nix's store.";
             };
             maxJobs = mkOption { type = types.int; default = 1; description = "How many builds it takes at once, as on NixOS."; };
@@ -361,7 +361,7 @@ in
             publicHostKey = mkOption {
               type = types.nullOr types.str;
               default = null;
-              description = "Its ssh host key, base64 (base64 -w0 /etc/ssh/ssh_host_ed25519_key.pub), as on NixOS; null: root's known_hosts (/data/adb/nixup/home/.ssh).";
+              description = "Its ssh host key, base64 (base64 -w0 /etc/ssh/ssh_host_ed25519_key.pub), as on NixOS; null: root's known_hosts (/data/adb/arcanix/home/.ssh).";
             };
           };
         });
@@ -389,7 +389,7 @@ in
         automatic = mkOption {
           type = types.bool;
           default = false;
-          description = "Whether Nix's garbage collector runs at nix.gc.dates, as on NixOS (Nixup's own packages stay).";
+          description = "Whether Nix's garbage collector runs at nix.gc.dates, as on NixOS (Arcanix's own packages stay).";
         };
         dates = mkOption {
           type = types.either types.singleLineStr (types.listOf types.str);
@@ -499,7 +499,7 @@ in
         }
       ];
 
-      # What the engine does with it: Nix's commands, linked into /etc/nixup/bin, and the paths the phone keeps
+      # What the engine does with it: Nix's commands, linked into /etc/arcanix/bin, and the paths the phone keeps
       # (the registry's flakes: the config's nixpkgs). None: Nix is off.
       system.build.nix = if !cfg.enable then null else { inherit commands kept; };
 
@@ -532,7 +532,7 @@ in
         trusted-public-keys = [ "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=" ];
         trusted-users = [ "root" ];
         substituters = lib.mkAfter [ "https://cache.nixos.org/" ];
-        # Nixup's own builds have them on: flakes, and the nix command.
+        # Arcanix's own builds have them on: flakes, and the nix command.
         experimental-features = lib.mkDefault [ "nix-command" "flakes" ];
         # Nix's own default for root, written out (with nix.nrBuildUsers = 0, set it to "").
         build-users-group = lib.mkDefault "nixbld";
@@ -552,16 +552,16 @@ in
       environment.extraInit = (if config.system.build.nixosShells.enabled then ''
         # Nix's commands (nix/nix.nix), after the profiles NixOS's shells' environment put on PATH (nix/shells.nix): the
         # user's own (nix profile, nix-env), then root's, as on NixOS.
-        export PATH="$PATH:/etc/nixup/bin"
+        export PATH="$PATH:/etc/arcanix/bin"
       '' else ''
         # Nix (nix/nix.nix): the user's own profiles first (nix profile, nix-env), then root's, as on NixOS; Nix's
         # commands after the config's packages and Android's own.
-        export PATH="$HOME/.nix-profile/bin:''${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin:/nix/var/nix/profiles/default/bin:$PATH:/etc/nixup/bin"
+        export PATH="$HOME/.nix-profile/bin:''${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin:/nix/var/nix/profiles/default/bin:$PATH:/etc/arcanix/bin"
       '') + ''
         export NIX_PROFILES="/nix/var/nix/profiles/default ''${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile $HOME/.nix-profile"
       '' + lib.optionalString (!packageSet) ''
         # Where Nix finds its other commands (nix-channel runs nix-env): the module's, by these names.
-        export NIX_BIN_DIR=/etc/nixup/bin
+        export NIX_BIN_DIR=/etc/arcanix/bin
       '' + lib.optionalString cfg.channel.enable ''
         if [ -e "$HOME/.nix-defexpr/channels" ]; then
           export NIX_PATH="$HOME/.nix-defexpr/channels''${NIX_PATH:+:$NIX_PATH}"
@@ -570,7 +570,7 @@ in
         # nix-env's own folder, made the first time a user logs in, as nix-env makes it (its channels), with the
         # config's nixpkgs in it (<nixpkgs>): nix-env -iA nixpkgs.htop works as with a channel of that name.
         if [ ! -e "${defexpr}" ] && mkdir -p "${defexpr}" 2> /dev/null; then
-          # (root by the kernel's uid: Android's id stops at a user only Nixup's /etc/passwd has.)
+          # (root by the kernel's uid: Android's id stops at a user only Arcanix's /etc/passwd has.)
           if grep -q '^Uid:[[:space:]]*0[[:space:]]' /proc/self/status; then
             ln -s /nix/var/nix/profiles/per-user/root/channels "${defexpr}/channels"
           else

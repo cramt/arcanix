@@ -1,6 +1,6 @@
-# Notifications from ntfy topics (ntfy.sh, or a server of one's own): services.ntfy, Nixup's own (NixOS has ntfy's
+# Notifications from ntfy topics (ntfy.sh, or a server of one's own): services.ntfy, Arcanix's own (NixOS has ntfy's
 # server alone, services.ntfy-sh, which runs on the phone too: nix/nixos.nix). The phone listens to the topics, as
-# ntfy's Android app does, and each message that comes is a notification of Nixup's app:
+# ntfy's Android app does, and each message that comes is a notification of Arcanix's app:
 #
 #   services.ntfy = {
 #     enable = true;
@@ -9,9 +9,9 @@
 #
 # and then, from anywhere: curl -d "Backup done" ntfy.sh/phone-alerts-x7q2
 #
-# The listening is a service of its own, systemd.services.ntfy (the app's Services tab has it, with its log): Nixup's
+# The listening is a service of its own, systemd.services.ntfy (the app's Services tab has it, with its log): Arcanix's
 # engine, run as root (see the engine's Ntfy.kt), which keeps one connection open to each server, for all of its topics,
-# and hands each message to Nixup's app. It starts with the build and at the phone's start, and starts again when it
+# and hands each message to Arcanix's app. It starts with the build and at the phone's start, and starts again when it
 # stops. A connection that breaks (another network, the phone back from airplane mode, the server restarted) is made
 # again, and asks the server for what came in the meantime: nothing is lost that the server still keeps (ntfy.sh: 12
 # hours), and nothing comes twice. A topic new to the config starts with what comes after its first build.
@@ -25,8 +25,8 @@
 # Anyone who knows a topic's name on ntfy.sh can read it and send to it: pick a name no one guesses, or a server of
 # one's own, whose users and access tokens (tokenFile; userName and passwordFile) keep the topics to their owners.
 #
-# With unifiedPush.enable, Nixup's app is a UnifiedPush distributor, in the place of ntfy's app: apps that get their
-# pushes through UnifiedPush (Element, Element X, ...) can pick Nixup in their notification settings. Each gets a private
+# With unifiedPush.enable, Arcanix's app is a UnifiedPush distributor, in the place of ntfy's app: apps that get their
+# pushes through UnifiedPush (Element, Element X, ...) can pick Arcanix in their notification settings. Each gets a private
 # topic on unifiedPush.server (ntfy's address of it, <server>/up…?up=1), which it gives its own server (a Matrix
 # homeserver), and the service hands each push on it to that app, which shows its own notification; the app may use the
 # network for a while first, in Doze too. The service logs in to that server as to services.ntfy.server's topics. A
@@ -36,7 +36,7 @@ let
   inherit (lib) mkOption types;
   cfg = config.services.ntfy;
   secretFiles = import ./secret-files.nix { inherit lib; };
-  app = "dev.nixup.manager";
+  app = "dev.arcanix.manager";
 
   server = lib.removeSuffix "/" cfg.server;
 
@@ -186,7 +186,7 @@ in
   options.services.ntfy = {
     enable = lib.mkEnableOption ''
       notifications from ntfy topics (services.ntfy.topics): the phone listens to them, as ntfy's Android app does, and
-      each message is a notification of Nixup's app'' // {
+      each message is a notification of Arcanix's app'' // {
       example = true;
     };
 
@@ -218,7 +218,7 @@ in
 
     unifiedPush = {
       enable = lib.mkEnableOption ''
-        UnifiedPush: Nixup's app as the phone's distributor, as ntfy's app is, which apps like Element and Element X can
+        UnifiedPush: Arcanix's app as the phone's distributor, as ntfy's app is, which apps like Element and Element X can
         pick in their notification settings; each gets a private topic on unifiedPush.server, and the service hands
         the pushes on it to that app'';
 
@@ -243,7 +243,7 @@ in
         secretFiles.secrets topic.tokenSecret topic.login.tokenFile // secretFiles.secrets topic.passwordSecret topic.login.passwordFile
       )) topics);
 
-    # Nixup's app shows the messages: with the notifications permission, never held back by Android's battery saving
+    # Arcanix's app shows the messages: with the notifications permission, never held back by Android's battery saving
     # (a phone's maker may stop an app it finds idle, and with it what the listener hands to it), and never paused for
     # being unused, which would take that permission away (it is seldom opened). Given back when services.ntfy goes.
     android.apps.${app} = {
@@ -262,13 +262,13 @@ in
         RestartSec = 10;
         StateDirectory = "ntfy";
       };
-      # Nixup's engine, from the module's app.apk (as services.snapclient's sound): it listens for as long as it runs.
+      # Arcanix's engine, from the module's app.apk (as services.snapclient's sound): it listens for as long as it runs.
       script = ''
-        module=''${NIXUP_MODULE:-/data/adb/modules/nixup}
-        CLASSPATH="$module/app.apk" exec /system/bin/app_process /system/bin dev.nixup.manager.engine.Main \
+        module=''${ARCANIX_MODULE:-/data/adb/modules/arcanix}
+        CLASSPATH="$module/app.apk" exec /system/bin/app_process /system/bin dev.arcanix.manager.engine.Main \
           ntfy ${lib.escapeShellArg (builtins.toJSON settings)}
       '';
-      # Once it leaves the config: Nixup's app is no UnifiedPush distributor any more, and tells its apps so.
+      # Once it leaves the config: Arcanix's app is no UnifiedPush distributor any more, and tells its apps so.
       cleanup = [ "/system/bin/am broadcast --user current -f 0x20 -n ${app}/.EventsReceiver -a ${app}.action.UNIFIED_PUSH" ];
     };
 

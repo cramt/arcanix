@@ -1,6 +1,6 @@
 // DAVx⁵'s synctools (GNU General Public License 3.0, see LICENSE), from github.com/bitfireAT/davx5-ose (4.5.21, commit
 // f07633b): turns iCalendar and vCard into the rows of Android's calendar, contacts and tasks providers and back. The
-// app's CalDAV/CardDAV sync (services.caldav) is built on it. Only its build file is Nixup's: the module's own uses
+// app's CalDAV/CardDAV sync (services.caldav) is built on it. Only its build file is Arcanix's: the module's own uses
 // DAVx⁵'s build logic and version catalog.
 plugins {
     id("com.android.library")

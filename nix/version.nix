@@ -7,9 +7,9 @@
 #   - system.copySystemConfiguration: each generation keeps a copy of the configuration.nix it was built from, as
 #     NixOS keeps it in /run/current-system/configuration.nix (one file alone, without what it imports; not with a
 #     flake, as on NixOS, whose generations keep their flake.lock instead);
-#   - /etc/os-release and /etc/lsb-release in Nixup's view, which programs read (fastfetch, neofetch, Python's
-#     platform), with Nixup's name and ID_LIKE=nixos;
-#   - nixup-version (module/system/bin; nixos-version too), which tells them as NixOS's nixos-version does: --hash,
+#   - /etc/os-release and /etc/lsb-release in Arcanix's view, which programs read (fastfetch, neofetch, Python's
+#     platform), with Arcanix's name and ID_LIKE=nixos;
+#   - arcanix-version (module/system/bin; nixos-version too), which tells them as NixOS's nixos-version does: --hash,
 #     --revision, --configuration-revision, --json;
 #   - system.build.toplevel: the profile (config.system.build.profile), as a tool written for NixOS asks for it.
 { config, lib, options, ... }:
@@ -35,8 +35,8 @@ let
     PRETTY_NAME = "${cfg.distroName} ${cfg.release} (${cfg.codeName})";
     CPE_NAME = "cpe:/o:${cfg.vendorId}:${cfg.distroId}:${cfg.release}";
     LOGO = "nix-snowflake";
-    HOME_URL = if isNixos then "https://nixos.org/" else "https://github.com/by-architect/Nixup";
-    BUG_REPORT_URL = if isNixos then "https://github.com/NixOS/nixpkgs/issues" else "https://github.com/by-architect/Nixup/issues";
+    HOME_URL = if isNixos then "https://nixos.org/" else "https://github.com/cramt/arcanix";
+    BUG_REPORT_URL = if isNixos then "https://github.com/NixOS/nixpkgs/issues" else "https://github.com/cramt/arcanix/issues";
     IMAGE_ID = lib.optionalString (config.system.image.id != null) config.system.image.id;
     IMAGE_VERSION = lib.optionalString (config.system.image.version != null) config.system.image.version;
     VARIANT = lib.optionalString (cfg.variantName != null) cfg.variantName;
@@ -93,13 +93,13 @@ in
       distroId = mkOption {
         internal = true;
         type = types.str;
-        default = "nixup";
-        description = "The distribution's id in /etc/os-release, as on NixOS (where it is \"nixos\"); Nixup's here, with ID_LIKE=nixos.";
+        default = "arcanix";
+        description = "The distribution's id in /etc/os-release, as on NixOS (where it is \"nixos\"); Arcanix's here, with ID_LIKE=nixos.";
       };
       distroName = mkOption {
         internal = true;
         type = types.str;
-        default = "Nixup";
+        default = "Arcanix";
         description = "The distribution's name in /etc/os-release, as on NixOS (where it is \"NixOS\").";
       };
       variant_id = mkOption {
@@ -181,7 +181,7 @@ in
       example = lib.literalExpression "self.rev or self.dirtyRev or null";
       description = ''
         The git revision of the config's flake, as on NixOS: each generation keeps it, and the app's Generations and
-        nixup-version --configuration-revision show it. A phone builds a flake without writing its flake.lock, and Nix
+        arcanix-version --configuration-revision show it. A phone builds a flake without writing its flake.lock, and Nix
         gives no self.rev while the lock is missing or out of date: commit flake.lock with the config.
       '';
     };
@@ -212,7 +212,7 @@ in
     # As NixOS's: what a tool written for NixOS builds (nixos-rebuild's system.build.toplevel) is the profile here.
     system.build.toplevel = config.system.build.profile;
 
-    # What the phone keeps with each generation and nixup-version tells (Etc.kt writes /etc/nixup/version).
+    # What the phone keeps with each generation and arcanix-version tells (Etc.kt writes /etc/arcanix/version).
     system.build.version = {
       inherit (cfg) version release codeName revision label;
       inherit (config.system) configurationRevision copySystemConfiguration;

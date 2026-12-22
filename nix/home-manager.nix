@@ -7,21 +7,21 @@
 #     changes it and at the phone's start, as on NixOS: it links the user's files into its home (/home/<name>, or
 #     root's) and runs each module's steps (onChange, home.activation);
 #   - the units Home Manager makes for the user (each services.* module's, and systemd.user.* of one's own) run
-#     through Nixup's engine as the user's own, after its activation: user-<name>-<unit>, as its systemd --user would
+#     through Arcanix's engine as the user's own, after its activation: user-<name>-<unit>, as its systemd --user would
 #     run them (nix/units.nix);
 #   - its packages are the user's profile, /etc/profiles/per-user/<name>, on its PATH (nix/users.nix).
 # What the phone has not got stays out: a user's systemd (Home Manager's own unit files and sd-switch are off), a
 # D-Bus session bus, a desktop session (graphical-session.target: what only that starts is not started, and the build
-# says so). Home Manager's files are links into /nix/store, so they are there in Nixup's view of the phone (ssh, the
+# says so). Home Manager's files are links into /nix/store, so they are there in Arcanix's view of the phone (ssh, the
 # app's terminal, the services), not for Android's apps. Taking a user out of home-manager.users takes Home Manager's
 # links out of its home again. The settings every user's Home Manager gets on the phone: nix/home-manager-user.nix.
-{ config, options, lib, pkgs, _nixup, ... }:
+{ config, options, lib, pkgs, _arcanix, ... }:
 let
   cfg = config.home-manager;
   # Whether the config imports Home Manager's NixOS module.
   imported = options ? home-manager.users;
   # Its users' modules need nixpkgs, which a configuration.nix's first look has not got (nix/build.nix asks for it).
-  live = imported && _nixup.nixpkgs != null && cfg.users != { };
+  live = imported && _arcanix.nixpkgs != null && cfg.users != { };
   inherit (config._module.args) utils;
   # Home Manager's unit of a user, as its NixOS module names it.
   unitOf = hm: "home-manager-${utils.escapeSystemdPath hm.home.username}";
@@ -45,7 +45,7 @@ in
   config = lib.optionalAttrs imported {
     home-manager.sharedModules = [ ./home-manager-user.nix ];
 
-    # Each user's own units, as Home Manager makes them, through Nixup's engine (nix/units.nix), after the user's
+    # Each user's own units, as Home Manager makes them, through Arcanix's engine (nix/units.nix), after the user's
     # activation (its files are linked then); with the variables its systemd gives them (systemd.user.sessionVariables).
     systemd.user.byUser = lib.mkIf live (lib.mapAttrs' (name: hm: lib.nameValuePair hm.home.username {
       inherit (hm.systemd.user) services sockets timers paths targets;

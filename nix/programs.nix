@@ -9,17 +9,17 @@
 # for utmp). A program NixOS gives special rights (security.wrappers: mtr's mtr-packet, tcpdump, iftop) runs as it is:
 # root may do what it does, another user may not.
 #
-# The ones below build with Nixup's options (scripts/test-nix-programs.sh) and ask for nothing the phone has not got.
+# The ones below build with Arcanix's options (scripts/test-nix-programs.sh) and ask for nothing the phone has not got.
 # Another of nixpkgs' program modules can be added by hand, as on NixOS (imports = [ "${modulesPath}/programs/foo.nix"
 # ];): what it needs that the phone has not got stops the build and says so. One of the list can be left out the way
 # NixOS leaves out its own (disabledModules = [ "programs/tmux.nix" ];).
 #
 # A configuration.nix built alone (no flake) has no nixpkgs until it uses a Nix package: a first look at it has these
 # options as placeholders, which take anything, so that look can say whether it needs nixpkgs (one is set).
-{ config, lib, options, _nixup, ... }:
+{ config, lib, options, _arcanix, ... }:
 let
   inherit (lib) mkOption types;
-  nixpkgs = _nixup.nixpkgs;
+  nixpkgs = _arcanix.nixpkgs;
   source = if nixpkgs == null then null else nixpkgs.outPath or nixpkgs;
 
   # Each program's option (programs.<name>), and its modules in nixpkgs' nixos/modules.

@@ -1,20 +1,21 @@
-Nixup
+Arcanix, a fork of Nixup (https://github.com/by-architect/Nixup)
 Copyright (C) 2026 neo (github.com/by-architect)
+Copyright (C) 2026 cramt (github.com/cramt)
 
-Nixup is free software: you can redistribute it and/or modify it under the terms of the GNU
+Arcanix is free software: you can redistribute it and/or modify it under the terms of the GNU
 General Public License version 3, as published by the Free Software Foundation (see LICENSE). It
 comes with no warranty.
 
-Nixup contains, or its release zip carries, the following work of others, each under its own
+Arcanix contains, or its release zip carries, the following work of others, each under its own
 license:
 
 - terminal-emulator/ and terminal-view/: Termux's terminal emulator and its view, copied from
   termux-app (https://github.com/termux/termux-app, commit 8629e63).
   Apache License 2.0: terminal-emulator/LICENSE, terminal-view/LICENSE.
 
-- synctools/ and app/src/main/kotlin/dev/nixup/manager/dav/: DAVx⁵'s synctools, copied from
+- synctools/ and app/src/main/kotlin/dev/arcanix/manager/dav/: DAVx⁵'s synctools, copied from
   davx5-ose (https://github.com/bitfireAT/davx5-ose, 4.5.21, commit f07633b), and its sync code,
-  adapted for Nixup's calendar and contacts sync (services.caldav). GNU General Public License 3.0,
+  adapted for Arcanix's calendar and contacts sync (services.caldav). GNU General Public License 3.0,
   Copyright © DAVx⁵'s contributors (see davx5-ose's AUTHORS): synctools/LICENSE.
 
 - dav4jvm/: DAVx⁵'s dav4jvm, copied from https://github.com/bitfireAT/dav4jvm (4.1.0, commit
@@ -57,5 +58,5 @@ license:
     (https://github.com/google/desugar_jdk_libs). GNU General Public License 2.0 with the
     Classpath Exception.
 
-The Nix packages a config names (Tailscale, Syncthing, restic, ...) are not part of Nixup: the
+The Nix packages a config names (Tailscale, Syncthing, restic, ...) are not part of Arcanix: the
 phone fetches them from cache.nixos.org, each under its own license.

@@ -1,7 +1,7 @@
 # Calendars, contacts and tasks from CalDAV/CardDAV servers, synced into Android's own Calendar and
-# Contacts (and a tasks app): services.caldav, Nixup's own (NixOS has none: on a computer, a mail or
-# calendar program syncs by itself). Nixup's app syncs them itself, with DAVx⁵'s sync (davx5-ose
-# 4.5.21, its code in the app: app/src/main/kotlin/dev/nixup/manager/dav), and needs no DAVx⁵ app.
+# Contacts (and a tasks app): services.caldav, Arcanix's own (NixOS has none: on a computer, a mail or
+# calendar program syncs by itself). Arcanix's app syncs them itself, with DAVx⁵'s sync (davx5-ose
+# 4.5.21, its code in the app: app/src/main/kotlin/dev/arcanix/manager/dav), and needs no DAVx⁵ app.
 #
 #   services.caldav = {
 #     enable = true;
@@ -12,9 +12,9 @@
 #     };
 #   };
 #
-# Each account is an Android account of Nixup's app (Settings → Accounts), added by the build with
+# Each account is an Android account of Arcanix's app (Settings → Accounts), added by the build with
 # no taps (see the engine's Caldav.kt): its calendars show in every calendar app, its address books
-# in the contacts (each one an account of its own, "Nixup address book", as DAVx⁵ has them), and its
+# in the contacts (each one an account of its own, "Arcanix address book", as DAVx⁵ has them), and its
 # task lists in Tasks.org, OpenTasks or jtx Board when one is installed. The app finds the server's
 # collections as DAVx⁵'s login does (the address given, its /.well-known/caldav and carddav
 # addresses), looks them up again at least once an hour of syncing, and syncs those the config
@@ -28,7 +28,7 @@ let
   inherit (lib) mkOption types;
   cfg = config.services.caldav;
   secretFiles = import ./secret-files.nix { inherit lib; };
-  app = "dev.nixup.manager";
+  app = "dev.arcanix.manager";
 
   # An account's password, as a secret: android.secrets takes names of letters, digits, _ . and -.
   secretName = name:
@@ -102,7 +102,7 @@ let
     };
   };
 
-  # Nixup's own app's settings the sync needs (see android.apps).
+  # Arcanix's own app's settings the sync needs (see android.apps).
   names = lib.filter (name: name != null) (lib.mapAttrsToList (_: account: account.accountName) cfg.accounts);
   twice = lib.unique (lib.filter (name: lib.count (other: other == name) names > 1) names);
 in
@@ -110,7 +110,7 @@ in
   options.services.caldav = {
     enable = lib.mkEnableOption ''
       the calendars, contacts and tasks of the CalDAV/CardDAV servers of services.caldav.accounts,
-      synced by Nixup's app (with DAVx⁵'s sync) into Android's own Calendar and Contacts'';
+      synced by Arcanix's app (with DAVx⁵'s sync) into Android's own Calendar and Contacts'';
 
     accounts = mkOption {
       type = types.attrsOf (types.submodule accountModule);
@@ -231,7 +231,7 @@ in
         secretFiles.secrets (secretName name) account.passwordFile
       ) cfg.accounts);
 
-      # Nixup's app syncs: with Android's calendar and contacts (without them it syncs nothing), in the background,
+      # Arcanix's app syncs: with Android's calendar and contacts (without them it syncs nothing), in the background,
       # which Android's battery saving would hold back, and never paused for being unused, which would take its
       # permissions away (it is seldom opened: it syncs by itself). Given back when services.caldav goes.
       android.apps.${app} = {

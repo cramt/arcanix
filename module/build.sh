@@ -14,7 +14,7 @@
 # The config's Nix packages (its services' programs, environment.systemPackages) are
 # fetched from cache.nixos.org before anything changes (fetch_packages in common.sh).
 #   again    the last profile applied again as it is, nothing evaluated: after a build
-#            on a PC (nixup-rebuild), whose config the phone may not have
+#            on a PC (arcanix-rebuild), whose config the phone may not have
 #   gc       frees up space, as nix-collect-garbage: the Nix packages no root keeps go (the last
 #            build's packages, nixpkgs and git stay, and what the users installed with nix profile
 #            or nix-env; an older generation fetches its own again)
@@ -31,7 +31,7 @@
 #            the config itself, and again and generation the specialisation they had
 #   --no-specialisation
 #            the config itself, for again and generation
-# switch, update and dry take these too (system.autoUpgrade's timer gives them, and nixup-rebuild's --file and
+# switch, update and dry take these too (system.autoUpgrade's timer gives them, and arcanix-rebuild's --file and
 # --flake; an automatic upgrade keeps the specialisation in use, unless one is asked for):
 #   --source=<config>   another config than the one picked, for this build (a flake's address)
 #   --channel=<url>     the nixexprs.tar.xz a configuration.nix alone gets its nixpkgs from
@@ -41,7 +41,7 @@
 # The config is what the app's Config picked (config_source in common.sh): a
 # configuration.nix, built alone; a flake.nix, whose folder is the flake (as
 # nixos-rebuild --flake reads /etc/nixos); or a flake's address, like github:owner/repo,
-# fetched. Nixup keeps no config folder of its own.
+# fetched. Arcanix keeps no config folder of its own.
 MODDIR=${0%/*}
 # The specialisation asked for (--specialisation <name>, --no-specialisation), wherever it is among the arguments; the
 # others stay in their order, each one whole (a --source= path may have spaces in it): taken from the front, put back
@@ -77,15 +77,15 @@ case "$MODE" in
     if [ $# -ge 2 ]; then shift 2; else set --; fi
     for option; do
       case "$option" in
-        --source=*) NIXUP_SOURCE=${option#--source=} ;;
-        --channel=*) NIXUP_CHANNEL=${option#--channel=} ;;
+        --source=*) ARCANIX_SOURCE=${option#--source=} ;;
+        --channel=*) ARCANIX_CHANNEL=${option#--channel=} ;;
         --pull) [ "$MODE" != dry ] || fail "build.sh dry: --pull changes the clone, and a dry run changes nothing"; PULL=1 ;;
         --gc) [ "$MODE" != dry ] || fail "build.sh dry: --gc frees up space, and a dry run changes nothing"; THEN_GC=1 ;;
         *) fail "build.sh $MODE: no such option: $option (--source=, --channel=, --pull, --gc)" ;;
       esac
       OPTIONS="$OPTIONS $option"
     done
-    export NIXUP_SOURCE NIXUP_CHANNEL
+    export ARCANIX_SOURCE ARCANIX_CHANNEL
     # An automatic upgrade (system.autoUpgrade) keeps the specialisation in use, as again does: a phone put in
     # another mode by hand stays in it. A run picked up after a restart has it among its arguments already.
     if [ -n "$OPTIONS" ] && [ "$BY" = timer ] && [ -z "$SPECIALISATION_GIVEN" ] && [ -s "$SPECIALISATION_IN_USE" ] && system_current; then
@@ -157,7 +157,7 @@ case "$MODE" in
     exit 0 ;;
   gc)
     # As nix-collect-garbage: what no root keeps goes (the last build's packages, nixpkgs and git stay).
-    [ -d "$DATA/nix/nix/store" ] || { log "Nixup's store is empty: nothing to free"; run_end info "Nothing to free up" "Nixup's store is empty"; exit 0; }
+    [ -d "$DATA/nix/nix/store" ] || { log "Arcanix's store is empty: nothing to free"; run_end info "Nothing to free up" "Arcanix's store is empty"; exit 0; }
     # Not while a build runs (a timer's, the app's, a PC's): what it fetched has no root until it applies. A build's
     # own --gc comes from it, once it is done.
     if running=$(running_of build) && [ "$running" != "$PPID" ]; then
@@ -166,20 +166,20 @@ case "$MODE" in
     nix_env
     before=$(du -sk "$DATA/nix" 2> /dev/null | cut -f1)
     log "== Freeing up space: the Nix packages the last build does not use"
-    # In Nixup's view, as its shells see the store: there the users' own profiles (nix profile, in
+    # In Arcanix's view, as its shells see the store: there the users' own profiles (nix profile, in
     # their /home) are roots, which Nix would take for links to nothing outside of it, and remove.
     nix_view nix store gc || fail "Nix could not free up space (it says why above)"
     after=$(du -sk "$DATA/nix" 2> /dev/null | cut -f1)
     freed=$(( (${before:-0} - ${after:-0}) / 1024 ))
-    log "Freed $freed MB; Nixup's store has $(( ${after:-0} / 1024 )) MB"
-    run_end ok "Freed up $freed MB" "Nixup's store has $(( ${after:-0} / 1024 )) MB left"
+    log "Freed $freed MB; Arcanix's store has $(( ${after:-0} / 1024 )) MB"
+    run_end ok "Freed up $freed MB" "Arcanix's store has $(( ${after:-0} / 1024 )) MB left"
     exit 0 ;;
   *) fail "build.sh: no such thing to do: $MODE (switch, dry, update, again, generation, gc)" ;;
 esac
 
 # --pull: a picked config in a git clone gets its repository's new commits first (as the app's Pull and build).
-# (Its real folder: a config picked before the rename names it through /data/adb/seraph, a link to $DATA.)
-if [ -n "$PULL" ] && [ -z "$NIXUP_SOURCE" ]; then
+# (Its real folder: a config picked under Nixup names it through /data/adb/nixup, a link to $DATA.)
+if [ -n "$PULL" ] && [ -z "$ARCANIX_SOURCE" ]; then
   picked=$(config_source)
   case "$(readlink -f "${picked%%#*}" 2> /dev/null)" in
     "$DATA/git/"*) sh "$MODDIR/git.sh" "$BY" pull < /dev/null || fail "the repository's new commits could not be pulled (see above); nothing was changed" ;;
@@ -187,9 +187,9 @@ if [ -n "$PULL" ] && [ -z "$NIXUP_SOURCE" ]; then
 fi
 
 SRC=$(config_source)
-[ -n "$SRC" ] || fail "there is no config yet: in the Nixup app, Config picks your configuration.nix or flake.nix (New makes one), or takes a flake's address, like github:you/phone"
+[ -n "$SRC" ] || fail "there is no config yet: in the Arcanix app, Config picks your configuration.nix or flake.nix (New makes one), or takes a flake's address, like github:you/phone"
 # A phone set up before the config could be picked keeps the one it had, now as picked.
-if [ -z "$NIXUP_SOURCE" ] && [ ! -s "$SOURCE" ]; then
+if [ -z "$ARCANIX_SOURCE" ] && [ ! -s "$SOURCE" ]; then
   printf '%s\n' "$SRC" > "$SOURCE"
   log "The config is $SRC, as before (the app's Config picks another)"
 fi
@@ -277,7 +277,7 @@ nix_env
 # Manager (HOME_MANAGER) as <home-manager>. It needs no store (dummy://): read-only, it
 # works out the packages' store paths without writing any, and the phone fetches them after.
 nix_eval() {
-  # With nixpkgs, in Nixup's store: the small files the config makes (a service's settings)
+  # With nixpkgs, in Arcanix's store: the small files the config makes (a service's settings)
   # are derivations the phone builds, which the evaluation writes there.
   store="--readonly-mode --store dummy://"
   [ -n "$NIXPKGS" ] && [ "$1" != --arg ] && store="--read-write-mode --store $DATA/nix"
@@ -286,27 +286,27 @@ nix_eval() {
     "$MODDIR/nix/profile.nix" --argstr configFile "$CONFIG" --argstr nixpkgs "$NIXPKGS" "$@"
 }
 
-# A flake, as `nixos-rebuild --flake`: Nix fetches its inputs (Nixup's options,
+# A flake, as `nixos-rebuild --flake`: Nix fetches its inputs (Arcanix's options,
 # nixpkgs' lib) as flake.lock pins them, and a flake named by its address itself, into a
 # store of its own ($DATA/nix), in a namespace with its own /etc (nix_run). The
-# repositories' package names come from the indexes here (NIXUP_REPOS, so --impure):
+# repositories' package names come from the indexes here (ARCANIX_REPOS, so --impure):
 # always the latest, not pinned. A flake on the phone is named by its real folder: Nix
 # takes no path through a symlink, and /sdcard is one (to /storage/emulated/0).
 nix_flake() { nix_run "$MODDIR/bin/nix" --store "$DATA/nix" "$@" $LOCKED; }
 
-# Where the flake keeps its configurations: nixupConfigurations, or seraphConfigurations in a
-# flake made when Nixup was called Seraph, which builds as it is.
+# Where the flake keeps its configurations: arcanixConfigurations, or nixupConfigurations in a
+# flake made for Nixup (which Arcanix is a fork of), which builds as it is.
 flake_configs() {
-  if ! nix_flake eval $REFRESH "$FLAKE#nixupConfigurations" --apply 'c: true' > /dev/null 2>&1 \
-    && nix_flake eval "$FLAKE#seraphConfigurations" --apply 'c: true' > /dev/null 2>&1; then
-    echo seraphConfigurations
-  else
+  if ! nix_flake eval $REFRESH "$FLAKE#arcanixConfigurations" --apply 'c: true' > /dev/null 2>&1 \
+    && nix_flake eval "$FLAKE#nixupConfigurations" --apply 'c: true' > /dev/null 2>&1; then
     echo nixupConfigurations
+  else
+    echo arcanixConfigurations
   fi
 }
 
 # The configuration to build: the one named after the #, else the flake's only
-# nixupConfigurations, or the one named after the phone (its device name), as NixOS
+# arcanixConfigurations, or the one named after the phone (its device name), as NixOS
 # takes the hostname.
 flake_name() {
   [ -n "$NAME" ] && echo "$NAME" && return 0
@@ -328,12 +328,12 @@ eval_repos() {
   if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.repos"; else nix_eval --arg reposOnly true; fi
 }
 eval_profile() {
-  # SERAPH_REPOS too, for a flake.lock that still pins Nixup from when it was called Seraph.
-  if [ -n "$FLAKE" ]; then NIXUP_REPOS=$DATA/repos SERAPH_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.profile"
+  # NIXUP_REPOS too, for a flake.lock that still pins Nixup, which Arcanix is a fork of.
+  if [ -n "$FLAKE" ]; then ARCANIX_REPOS=$DATA/repos NIXUP_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.profile"
   else nix_eval --argstr reposDir "$DATA/repos"; fi
 }
 eval_secrets() {
-  if [ -n "$FLAKE" ]; then NIXUP_REPOS=$DATA/repos SERAPH_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.secretsToDeliver"
+  if [ -n "$FLAKE" ]; then ARCANIX_REPOS=$DATA/repos NIXUP_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.secretsToDeliver"
   else nix_eval --argstr reposDir "$DATA/repos" --argstr part secretsToDeliver; fi
 }
 
@@ -387,7 +387,7 @@ if ! eval_repos > "$RUN_TMP/repos.json" 2> "$RUN_TMP/repos.err"; then
     home_manager_channel "$MODE" || fail "Home Manager could not be fetched (Nix says why above); nothing was changed"
     eval_repos > "$RUN_TMP/repos.json" \
       || fail "the config did not build (Nix says why above); nothing was changed"
-  elif [ -z "$FLAKE" ] && grep -q 'nixup:needs-nixpkgs' "$RUN_TMP/repos.err"; then
+  elif [ -z "$FLAKE" ] && grep -q 'arcanix:needs-nixpkgs' "$RUN_TMP/repos.err"; then
     channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
     eval_repos > "$RUN_TMP/repos.json" \
       || fail "the config did not build (Nix says why above); nothing was changed"

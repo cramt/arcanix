@@ -1,6 +1,6 @@
 # What the module's scripts share: where things are, the log, and the status shown
 # in the Magisk app. Sourced with MODDIR set to the module's folder.
-DATA=/data/adb/nixup
+DATA=/data/adb/arcanix
 PROFILE=$DATA/profile.json
 # The last build's whole profile: the config's own and each of its specialisations' (specialisation.<name>, see
 # nix/specialisation.nix). profile.json is the part applied: the config's own, or the specialisation named in
@@ -13,17 +13,17 @@ system_current() { [ -f "$SYSTEM" ] && ! [ "$PROFILE" -nt "$SYSTEM" ]; }
 LOG=$DATA/apply.log
 BY=${BY:-manual}
 # Who started it, for the engine's events too.
-export NIXUP_BY=$BY
+export ARCANIX_BY=$BY
 # Which try of a run a restart broke off this is (resume.sh): this run's alone, not what it starts (a timer's loop,
 # whose later builds are their own).
-RESUMED=${NIXUP_RESUMED:-}
-unset NIXUP_RESUMED
-# What the scripts make is root's to write: Magisk starts them with umask 0, which would leave Nixup's folders and
+RESUMED=${ARCANIX_RESUMED:-}
+unset ARCANIX_RESUMED
+# What the scripts make is root's to write: Magisk starts them with umask 0, which would leave Arcanix's folders and
 # /etc writable by every user of its view (see Etc.closeModes).
 umask 022
 
 # Android's runtime variables (BOOTCLASSPATH, ANDROID_ROOT, ...), which app_process needs to start the engine. A shell
-# outside adb's and Magisk's has none of them (ssh into Nixup's view, su there: nixup-rebuild from a PC over ssh, the
+# outside adb's and Magisk's has none of them (ssh into Arcanix's view, su there: arcanix-rebuild from a PC over ssh, the
 # app's terminal), and app_process then exits 0 having run nothing: a build went on as if the engine had applied it.
 # They are zygote's, which every Android has.
 android_env() {
@@ -76,7 +76,7 @@ fail() {
 
 # What happened, for the app: the journal of events (its Logs tab) and its notifications (see
 # notify.sh): event <kind> <level> <title> [text] [key].
-event() { NIXUP_BY=$BY NIXUP_RUN=$RUN sh "$MODDIR/notify.sh" "$@"; }
+event() { ARCANIX_BY=$BY ARCANIX_RUN=$RUN sh "$MODDIR/notify.sh" "$@"; }
 
 # A run: one build, update, backup, ... with a log of its own ($DATA/logs/<run>.log: all it says),
 # which its events point to. One that fails (fail, or a step that stops it) is told as "<title>
@@ -91,7 +91,7 @@ run_open() {
   RUN=$(date +%Y%m%d-%H%M%S)-$1-$$
   RUN_LOG=$LOGS/$RUN.log
   # The engine's events belong to it too.
-  export NIXUP_RUN=$RUN NIXUP_KIND=$1 NIXUP_BY=$BY
+  export ARCANIX_RUN=$RUN ARCANIX_KIND=$1 ARCANIX_BY=$BY
   # The newest 60 runs' logs stay.
   ls -t "$LOGS"/*.log 2> /dev/null | tail -n +60 | while read -r old; do rm -f "$old"; done
   : > "$RUN_LOG"
@@ -109,7 +109,7 @@ run_open() {
   fi
   # The phone stays awake while it runs (its screen may go off): one nobody watches (a timer's, at night) would
   # otherwise stop when the phone sleeps again, a download broken off. An hour at most, should it never end.
-  RUN_WAKE=nixup-$RUN
+  RUN_WAKE=arcanix-$RUN
   echo "$RUN_WAKE 3600000000000" > /sys/power/wake_lock 2> /dev/null || RUN_WAKE=
   trap finish EXIT
 }
@@ -135,7 +135,7 @@ run_priority() {
 }
 
 # A run that a restart (or a kill) breaks off starts again, from resume.sh: $PENDING/<name> says
-# how (when it began, how often it was picked up, the test profile it had (NIXUP_PROFILE, so a
+# how (when it began, how often it was picked up, the test profile it had (ARCANIX_PROFILE, so a
 # test never goes on with the phone's own), then the script and its arguments, one a line),
 # until the run ends, however it ends. One that cannot run now (status 75: its storage is not
 # there, ...) stays, to run once it can. Arguments: its name, the script, and its arguments without
@@ -152,7 +152,7 @@ resumable() {
   shift
   echo $$ > "$PENDING/$RESUME_NAME.pid"
   echo "$BY" > "$PENDING/$RESUME_NAME.by"
-  { date +%s; echo "${RESUMED:-0}"; echo "$NIXUP_PROFILE"; printf '%s\n' "$@"; } > "$PENDING/$RESUME_NAME"
+  { date +%s; echo "${RESUMED:-0}"; echo "$ARCANIX_PROFILE"; printf '%s\n' "$@"; } > "$PENDING/$RESUME_NAME"
 }
 
 # The process of the run of that name still running (a module script's sh), if there is one.
@@ -211,15 +211,15 @@ remember() {
 # is a flake when it is a flake.nix (its folder is the flake, as /etc/nixos is for
 # nixos-rebuild --flake) and a configuration.nix built alone otherwise; or a flake's address,
 # like github:owner/repo, which the build fetches. Either may end in #name, the configuration
-# of the flake to build. Nixup keeps no config folder of its own.
-# (NIXUP_SOURCE: another one, for one build.)
+# of the flake to build. Arcanix keeps no config folder of its own.
+# (ARCANIX_SOURCE: another one, for one build.)
 SOURCE=$DATA/source
 config_source() {
-  if [ -n "$NIXUP_SOURCE" ]; then echo "$NIXUP_SOURCE"; return 0; fi
+  if [ -n "$ARCANIX_SOURCE" ]; then echo "$ARCANIX_SOURCE"; return 0; fi
   [ -s "$SOURCE" ] && { head -n 1 "$SOURCE"; return 0; }
-  # Before the config could be picked it was in /sdcard/Nixup, with the app's Build from
+  # Before the config could be picked it was in /sdcard/Arcanix, with the app's Build from
   # choosing flake.nix or configuration.nix there: a phone set up then goes on with it.
-  old=/storage/emulated/0/Nixup
+  old=/storage/emulated/0/Arcanix
   case "$(cat "$DATA/build-from" 2> /dev/null)" in
     flake) [ -f "$old/flake.nix" ] && echo "$old/flake.nix" ;;
     configuration) [ -f "$old/configuration.nix" ] && echo "$old/configuration.nix" ;;
@@ -244,7 +244,7 @@ readable_path() {
 engine() {
   android_env || { log "The engine cannot start: Android's runtime variables (BOOTCLASSPATH) are not here, and zygote's could not be read"; return 1; }
   rm -f "$RUN_TMP/engine.ran"
-  { NIXUP_ENGINE_STATUS=$RUN_TMP/engine.ran CLASSPATH="$MODDIR/app.apk" /system/bin/app_process /system/bin dev.nixup.manager.engine.Main "$@" 2>&1
+  { ARCANIX_ENGINE_STATUS=$RUN_TMP/engine.ran CLASSPATH="$MODDIR/app.apk" /system/bin/app_process /system/bin dev.arcanix.manager.engine.Main "$@" 2>&1
     echo $? > "$RUN_TMP/engine.status"; } | tee -a "$LOG"
   engine_status=$(cat "$RUN_TMP/engine.status")
   # (The engine says it ran, in engine.ran: app_process exits 0 also when Android's runtime could not start.)
@@ -276,8 +276,8 @@ new_generation() {
   fi
   [ -f "$DATA/resolved.json" ] && cp "$DATA/resolved.json" "$generations/new/apps.json"
   # Its version and the config's revision (system.nixos.label, system.configurationRevision: the engine's
-  # /etc/nixup/version), and with system.copySystemConfiguration the configuration.nix it was built from (GEN_CONFIG).
-  [ -f "$DATA/etc/nixup/version" ] && cp "$DATA/etc/nixup/version" "$generations/new/version"
+  # /etc/arcanix/version), and with system.copySystemConfiguration the configuration.nix it was built from (GEN_CONFIG).
+  [ -f "$DATA/etc/arcanix/version" ] && cp "$DATA/etc/arcanix/version" "$generations/new/version"
   if [ -n "$GEN_CONFIG" ] && [ -f "$GEN_CONFIG" ] && grep -q '"copySystemConfiguration":true' "$generations/new/profile.json"; then
     cp "$GEN_CONFIG" "$generations/new/configuration.nix"
   fi
@@ -306,7 +306,7 @@ new_generation() {
 
 # Nix is a Linux program: it looks for DNS servers, trusted certificates and users
 # in /etc ($DATA/etc), where Android has none. To download (a flake's inputs), it runs in a mount
-# namespace of its own whose /etc is Nixup's: the DNS servers of the network in use,
+# namespace of its own whose /etc is Arcanix's: the DNS servers of the network in use,
 # Android's trusted certificates and a root user. The namespace's mounts are private,
 # so the rest of the phone never sees it (its / is shared: a mount without that would
 # reach everything).
@@ -317,10 +317,10 @@ done
 
 # The engine writes it (tailscaled runs with it too); it fails without a network.
 nix_etc() {
-  CLASSPATH="$MODDIR/app.apk" /system/bin/app_process /system/bin dev.nixup.manager.engine.Main etc < /dev/null
+  CLASSPATH="$MODDIR/app.apk" /system/bin/app_process /system/bin dev.arcanix.manager.engine.Main etc < /dev/null
 }
 
-# Runs a command with Nixup's /etc (nix_etc makes it), in that namespace.
+# Runs a command with Arcanix's /etc (nix_etc makes it), in that namespace.
 nix_run() {
   [ -n "$BUSYBOX" ] || { log "There is no busybox (Magisk's or KernelSU's) to give Nix its own /etc"; return 1; }
   "$BUSYBOX" unshare -m --propagation private sh -c \
@@ -341,16 +341,16 @@ nix_env() {
   export HOME=$DATA/home TMPDIR=$DATA/tmp USER=root NIX_CONF_DIR=$DATA/home XDG_CACHE_HOME=$DATA/home/.cache
   # The proxy of the profile in place (networking.proxy), as NixOS's Nix daemon has it: a build that first sets one
   # fetches without it.
-  [ -r "$DATA/etc/nixup/proxy" ] && . "$DATA/etc/nixup/proxy"
+  [ -r "$DATA/etc/arcanix/proxy" ] && . "$DATA/etc/arcanix/proxy"
   nix_conf
   nix_tokens
 }
 
-# Nix with Nixup's store ($DATA/nix: the paths are /nix/store/... to Nix, and the
-# services see them there), in the namespace with Nixup's /etc (nix_run).
+# Nix with Arcanix's store ($DATA/nix: the paths are /nix/store/... to Nix, and the
+# services see them there), in the namespace with Arcanix's /etc (nix_run).
 nix_store() { nix_run "$MODDIR/bin/nix" --store "$DATA/nix" "$@"; }
 
-# Nix in Nixup's view, where its store is /nix itself, as on NixOS: what it builds runs
+# Nix in Arcanix's view, where its store is /nix itself, as on NixOS: what it builds runs
 # there (the small files a config makes need their store at /nix/store). Arguments: Nix's
 # command (nix, nix-store), then its arguments, each a word (they go into a script).
 nix_view() {
@@ -367,7 +367,7 @@ nix_view() {
 
 # The Nix packages a profile needs (its derivations and storePaths: the services'
 # programs, the files the config makes for them, environment.systemPackages), into
-# Nixup's store: fetched from cache.nixos.org, and the small files a config makes (a
+# Arcanix's store: fetched from cache.nixos.org, and the small files a config makes (a
 # service's settings file, a script; their derivations are here, written by the phone's
 # evaluation or sent by the PC that built the config) built here, from what the cache has;
 # with dry, only said. A package the cache has not got (built from source: unfree, or
@@ -441,7 +441,7 @@ fetch_packages() {
 
 # What a PC that built the config sent of Nix's store (incoming/paths.nar, or paths.nar.gz:
 # the derivations of the files the config makes, with all they need, the files it added, and
-# the config's nixpkgs when the phone had not got it): into Nixup's store, for fetch_packages
+# the config's nixpkgs when the phone had not got it): into Arcanix's store, for fetch_packages
 # to build.
 import_paths() {
   [ -s "$1" ] || return 0
@@ -455,19 +455,19 @@ import_paths() {
 
 # The paths a profile has the phone keep that no cache has (Nix's registry's flakes, the
 # config's nixpkgs among them: nix shell nixpkgs#… in the shells): a build on the phone has
-# them from its evaluation, and nixup-rebuild sends them. One that is not here is said.
+# them from its evaluation, and arcanix-rebuild sends them. One that is not here is said.
 check_kept() {
   for path in $(engine paths "$1" --kept | grep '^/nix/store/'); do
-    [ -e "$DATA/nix$path" ] || log "Not on the phone: $path, which Nix's registry names (the config's nixpkgs, for nix shell nixpkgs#… in the shells): a build on the phone fetches it, and nixup-rebuild sends it"
+    [ -e "$DATA/nix$path" ] || log "Not on the phone: $path, which Nix's registry names (the config's nixpkgs, for nix shell nixpkgs#… in the shells): a build on the phone fetches it, and arcanix-rebuild sends it"
   done
   return 0
 }
 
 # The packages of the profile in use, kept from Nix's garbage collection (each a root
-# in Nixup's store), as a NixOS system's are; and the flakes Nix's registry names (the
+# in Arcanix's store), as a NixOS system's are; and the flakes Nix's registry names (the
 # config's nixpkgs), as a NixOS system keeps them through its registry.
 keep_packages() {
-  roots=$DATA/nix/nix/var/nix/gcroots/nixup
+  roots=$DATA/nix/nix/var/nix/gcroots/arcanix
   # The lists first: when the engine cannot give them, the roots there are stay (a gc after would take the packages
   # in use).
   needed=$(engine paths "$PROFILE") || return 1
@@ -508,9 +508,9 @@ applied_of() {
 # to apply (none: the config itself), which the phone keeps until another build.
 switch_to() {
   whole=$1
-  # A profile in a format this module does not know (a PC's newer Nixup) is refused before anything changes, not
+  # A profile in a format this module does not know (a PC's newer Arcanix) is refused before anything changes, not
   # by apply.sh once the engine has applied it.
-  grep -q '"schemaVersion":1[,}]' "$1" || { rm -f "$1"; fail "the build's profile is not schemaVersion 1 (made by another version of Nixup?); nothing was changed"; }
+  grep -q '"schemaVersion":1[,}]' "$1" || { rm -f "$1"; fail "the build's profile is not schemaVersion 1 (made by another version of Arcanix?); nothing was changed"; }
   if [ -n "$SPECIALISATION" ] || grep -q '"specialisation":{' "$1"; then
     [ -n "$SPECIALISATION" ] && log "== Specialisation $SPECIALISATION"
     set -- "$1.applied" "$2"
@@ -579,28 +579,28 @@ nix_tokens() {
 # Tells the app something through its receiver (as notify.sh does for events): "schedule" makes
 # sure its update check and backup check are scheduled.
 tell_app() {
-  am broadcast --user current -f 0x20 -n dev.nixup.manager/.EventsReceiver \
-    -a dev.nixup.manager.action.EVENT --es event "$1" < /dev/null > /dev/null 2>&1
+  am broadcast --user current -f 0x20 -n dev.arcanix.manager/.EventsReceiver \
+    -a dev.arcanix.manager.action.EVENT --es event "$1" < /dev/null > /dev/null 2>&1
 }
 
 # The phone's copy of nixpkgs, as a NixOS channel: nixos-unstable (or the one $DATA/channel names),
 # fetched the first time something needs it (a configuration.nix's Nix packages, git), and again
-# with update. It is kept in Nixup's store, as a root of it: NIXPKGS is its path there.
+# with update. It is kept in Arcanix's store, as a root of it: NIXPKGS is its path there.
 NIXPKGS=
 channel() {
   # (Names of its own: the scripts that call it have their own url and path.)
-  # (NIXUP_CHANNEL: another one, for one build: system.autoUpgrade.channel.)
-  channel_url=${NIXUP_CHANNEL:-$(cat "$DATA/channel" 2> /dev/null)}
+  # (ARCANIX_CHANNEL: another one, for one build: system.autoUpgrade.channel.)
+  channel_url=${ARCANIX_CHANNEL:-$(cat "$DATA/channel" 2> /dev/null)}
   [ -n "$channel_url" ] || channel_url=https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz
   channel_link=$DATA/channels/nixpkgs
-  [ -n "$NIXUP_CHANNEL" ] && [ "$(cat "$DATA/channels/url" 2> /dev/null)" != "$channel_url" ] && set -- update
+  [ -n "$ARCANIX_CHANNEL" ] && [ "$(cat "$DATA/channels/url" 2> /dev/null)" != "$channel_url" ] && set -- update
   if [ ! -d "$channel_link/" ] || [ "$1" = update ]; then
     log "== nixpkgs ($channel_url)"
     nix_etc > /dev/null || { log "Nix could not get its /etc (the network's DNS servers): is the phone online?"; return 1; }
     channel_path=$(nix_run "$MODDIR/bin/nix" --store "$DATA/nix" eval --raw --impure --option tarball-ttl 0 \
       --expr "builtins.fetchTarball \"$channel_url\"") || return 1
     mkdir -p "$DATA/channels" "$DATA/nix/nix/var/nix/gcroots"
-    ln -sfn "$channel_path" "$DATA/nix/nix/var/nix/gcroots/nixup-channel"
+    ln -sfn "$channel_path" "$DATA/nix/nix/var/nix/gcroots/arcanix-channel"
     ln -sfn "$DATA/nix$channel_path" "$channel_link"
     printf '%s\n' "$channel_url" > "$DATA/channels/url"
   fi
@@ -610,7 +610,7 @@ channel() {
 # Home Manager, for a configuration.nix alone that imports its NixOS module (imports = [ <home-manager/nixos> ];), as a
 # NixOS channel has it: the branch that goes with the phone's nixpkgs (master with nixos-unstable, release-25.05 with
 # nixos-25.05), or the one $DATA/channel-home-manager names; fetched the first time a config asks for it, and again with
-# update. It is kept in Nixup's store, as a root of it: HOME_MANAGER is its path there (<home-manager>).
+# update. It is kept in Arcanix's store, as a root of it: HOME_MANAGER is its path there (<home-manager>).
 HOME_MANAGER=
 home_manager_channel() {
   hm_url=$(cat "$DATA/channel-home-manager" 2> /dev/null)
@@ -629,7 +629,7 @@ home_manager_channel() {
     hm_path=$(nix_run "$MODDIR/bin/nix" --store "$DATA/nix" eval --raw --impure --option tarball-ttl 0 \
       --expr "builtins.fetchTarball \"$hm_url\"") || return 1
     mkdir -p "$DATA/channels" "$DATA/nix/nix/var/nix/gcroots"
-    ln -sfn "$hm_path" "$DATA/nix/nix/var/nix/gcroots/nixup-home-manager"
+    ln -sfn "$hm_path" "$DATA/nix/nix/var/nix/gcroots/arcanix-home-manager"
     ln -sfn "$DATA/nix$hm_path" "$hm_link"
   fi
   HOME_MANAGER=$(readlink -f "$hm_link")

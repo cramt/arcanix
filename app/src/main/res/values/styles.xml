@@ -3,34 +3,34 @@
 <resources>
     <!-- Texts: the app's name at the top, a card's main line, a row's title, plain text, what goes under a title, a
          small label over a card, a heading over a list, and a tab's name. -->
-    <style name="TextAppearance.Nixup.AppTitle" parent="">
+    <style name="TextAppearance.Arcanix.AppTitle" parent="">
         <item name="android:textSize">22sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Large" parent="">
+    <style name="TextAppearance.Arcanix.Large" parent="">
         <item name="android:textSize">18sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Title" parent="">
+    <style name="TextAppearance.Arcanix.Title" parent="">
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Body" parent="">
+    <style name="TextAppearance.Arcanix.Body" parent="">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Secondary" parent="">
+    <style name="TextAppearance.Arcanix.Secondary" parent="">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/text_secondary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Overline" parent="">
+    <style name="TextAppearance.Arcanix.Overline" parent="">
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/text_secondary</item>
@@ -38,19 +38,19 @@
         <item name="android:letterSpacing">0.06</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Heading" parent="">
+    <style name="TextAppearance.Arcanix.Heading" parent="">
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/primary</item>
     </style>
 
-    <style name="TextAppearance.Nixup.Tab" parent="">
+    <style name="TextAppearance.Arcanix.Tab" parent="">
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <!-- A tab's main button: filled. Complete in itself, as buttons made in code take nothing from the theme. -->
-    <style name="Widget.Nixup.Button" parent="">
+    <style name="Widget.Arcanix.Button" parent="">
         <item name="android:background">@drawable/bg_button_filled</item>
         <item name="android:textColor">@color/button_filled</item>
         <item name="android:textSize">14sp</item>
@@ -70,19 +70,19 @@
     </style>
 
     <!-- A tab's other buttons: a lighter fill. -->
-    <style name="Widget.Nixup.Button.Tonal">
+    <style name="Widget.Arcanix.Button.Tonal">
         <item name="android:background">@drawable/bg_button_tonal</item>
         <item name="android:textColor">@color/button_tonal</item>
     </style>
 
     <!-- A row's buttons, and the small ones of a card: text alone. -->
-    <style name="Widget.Nixup.Button.Plain">
+    <style name="Widget.Arcanix.Button.Plain">
         <item name="android:background">@drawable/bg_button_plain</item>
         <item name="android:textColor">@color/button_plain</item>
     </style>
 
     <!-- A filter of the Logs tab. -->
-    <style name="Widget.Nixup.Chip" parent="">
+    <style name="Widget.Arcanix.Chip" parent="">
         <item name="android:background">@drawable/bg_chip</item>
         <item name="android:textColor">@color/chip_text</item>
         <item name="android:textSize">14sp</item>
@@ -96,20 +96,20 @@
     </style>
 
     <!-- A card: a part of a tab (the config, the last build, a tab's state and its buttons). -->
-    <style name="Widget.Nixup.Card" parent="">
+    <style name="Widget.Arcanix.Card" parent="">
         <item name="android:background">@drawable/bg_card</item>
         <item name="android:orientation">vertical</item>
         <item name="android:padding">16dp</item>
     </style>
 
     <!-- A search box over a tab's list. -->
-    <style name="Widget.Nixup.Search" parent="">
+    <style name="Widget.Arcanix.Search" parent="">
         <item name="android:background">@drawable/bg_search</item>
         <item name="android:iconifiedByDefault">false</item>
     </style>
 
     <!-- What a script says, as it runs. -->
-    <style name="Widget.Nixup.Console" parent="">
+    <style name="Widget.Arcanix.Console" parent="">
         <item name="android:background">@drawable/bg_console</item>
         <item name="android:fontFamily">monospace</item>
         <item name="android:textSize">12sp</item>

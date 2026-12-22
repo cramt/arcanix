@@ -2,29 +2,29 @@
 # (environment.variables, shellAliases, shellInit, loginShellInit, interactiveShellInit, extraInit, shells, profiles,
 # homeBinInPath, localBinInPath) and the shells' (programs.bash, programs.zsh, programs.fish, programs.xonsh, with
 # their plugins), which write /etc/set-environment, /etc/profile, /etc/bashrc, /etc/zshenv, /etc/zshrc, /etc/fish, ...
-# into Nixup's /etc, as NixOS writes them into its own. A NixOS module that sets them (a program's aliases, its line in
+# into Arcanix's /etc, as NixOS writes them into its own. A NixOS module that sets them (a program's aliases, its line in
 # every interactive shell) builds here and does what it does there.
 #
-# A shell in Nixup's view (an ssh session, the app's terminal, nixup-shell) then gets them as on NixOS:
+# A shell in Arcanix's view (an ssh session, the app's terminal, arcanix-shell) then gets them as on NixOS:
 # /etc/set-environment sets environment.variables and a PATH made of the profiles (the user's own, ~/.nix-profile and
 # /etc/profiles/per-user/<user>; root's /nix/var/nix/profiles/default; the system's /run/current-system/sw, which is
 # system.path: environment.systemPackages with bash, coreutils and the rest), then environment.extraInit, which here
 # also has what a NixOS session gets from systemd and logind and the phone has not: a language and terminal, the
 # phone's time zone, the user's /run/user/<uid>, the phone's name for the prompt (the kernel's is Android's own), and
 # Android's own commands after the Nix ones. The users' shell is users.users.<name>.shell, else users.defaultUserShell
-# (bash, as programs.bash makes it on NixOS), started by Nixup's login (/etc/nixup/login) for those without one of their
+# (bash, as programs.bash makes it on NixOS), started by Arcanix's login (/etc/arcanix/login) for those without one of their
 # own.
 #
 # Only with Nix packages (environment.systemPackages, or a user's): a config without them keeps Android's sh, which reads
-# none of it (environment.variables and extraInit are given to it all the same, through /etc/nixup/environment), and
+# none of it (environment.variables and extraInit are given to it all the same, through /etc/arcanix/environment), and
 # fetches nothing for it.
 #
 # A configuration.nix built alone (no flake) has no nixpkgs until it uses a Nix package: a first look at it has these
 # options as placeholders, which take anything, so that look can say whether it needs nixpkgs (one is set).
-{ config, lib, options, pkgs, _nixup, ... }:
+{ config, lib, options, pkgs, _arcanix, ... }:
 let
   inherit (lib) mkOption types;
-  nixpkgs = _nixup.nixpkgs;
+  nixpkgs = _arcanix.nixpkgs;
   source = if nixpkgs == null then null else nixpkgs.outPath or nixpkgs;
 
   # Each shell's option (programs.<name>), and its modules in nixpkgs' nixos/modules.
@@ -61,7 +61,7 @@ let
   # Whether NixOS's shells' environment is on (with nixpkgs and a Nix shell): /etc/set-environment and the shells' files.
   nixosShells = source != null && config.environment.shell.enable;
 
-  # What a session of Android's sh (no Nix shell) runs first, /etc/nixup/environment: environment.variables and
+  # What a session of Android's sh (no Nix shell) runs first, /etc/arcanix/environment: environment.variables and
   # environment.extraInit, as NixOS's /etc/set-environment has them (in double quotes, as there: a value may say $HOME).
   exportLine = name: value: ''export ${name}="${value}"'';
   androidEnvironment = lib.concatStringsSep "\n" (lib.filter (line: line != "")
@@ -76,41 +76,41 @@ let
     export LANG="''${LANG:-C.UTF-8}" TERM="''${TERM:-xterm-256color}"
     [ -d /etc/zoneinfo ] && export TZDIR=/etc/zoneinfo
     if [ -z "''${TZ:-}" ] && [ ! -s /etc/localtime ]; then
-      __nixup_off=$(/system/bin/date +%z)
-      case $__nixup_off in
-        +[0-9][0-9][0-9][0-9]) export TZ="<$__nixup_off>-''${__nixup_off:1:2}:''${__nixup_off:3:2}" ;;
-        -[0-9][0-9][0-9][0-9]) export TZ="<$__nixup_off>+''${__nixup_off:1:2}:''${__nixup_off:3:2}" ;;
+      __arcanix_off=$(/system/bin/date +%z)
+      case $__arcanix_off in
+        +[0-9][0-9][0-9][0-9]) export TZ="<$__arcanix_off>-''${__arcanix_off:1:2}:''${__arcanix_off:3:2}" ;;
+        -[0-9][0-9][0-9][0-9]) export TZ="<$__arcanix_off>+''${__arcanix_off:1:2}:''${__arcanix_off:3:2}" ;;
       esac
-      unset __nixup_off
+      unset __arcanix_off
     fi
     if [ -z "''${XDG_RUNTIME_DIR:-}" ]; then
-      # (The uid as the kernel has it: Android's id stops at a user only Nixup's /etc/passwd has.)
-      while read -r __nixup_key __nixup_uid __nixup_rest; do [ "$__nixup_key" = Uid: ] && break; done < /proc/self/status
-      [ -d "/run/user/$__nixup_uid" ] && export XDG_RUNTIME_DIR="/run/user/$__nixup_uid"
-      unset __nixup_key __nixup_uid __nixup_rest
+      # (The uid as the kernel has it: Android's id stops at a user only Arcanix's /etc/passwd has.)
+      while read -r __arcanix_key __arcanix_uid __arcanix_rest; do [ "$__arcanix_key" = Uid: ] && break; done < /proc/self/status
+      [ -d "/run/user/$__arcanix_uid" ] && export XDG_RUNTIME_DIR="/run/user/$__arcanix_uid"
+      unset __arcanix_key __arcanix_uid __arcanix_rest
     fi
-    if [ -z "''${NIXUP_HOSTNAME:-}" ] && [ -r /etc/nixup/hostname ]; then
-      read -r NIXUP_HOSTNAME < /etc/nixup/hostname && export NIXUP_HOSTNAME
+    if [ -z "''${ARCANIX_HOSTNAME:-}" ] && [ -r /etc/arcanix/hostname ]; then
+      read -r ARCANIX_HOSTNAME < /etc/arcanix/hostname && export ARCANIX_HOSTNAME
     fi
   '';
   # Android's own commands after the Nix ones: their folders as the engine finds them on the phone (/system/bin,
   # /product/bin, where a root solution keeps su, ...).
   androidPath = ''
     # Android's own commands, after the Nix ones (nix/shells.nix).
-    if [ -r /etc/nixup/path ]; then
-      read -r __nixup_path < /etc/nixup/path && PATH="$PATH:$__nixup_path"
-      unset __nixup_path
+    if [ -r /etc/arcanix/path ]; then
+      read -r __arcanix_path < /etc/arcanix/path && PATH="$PATH:$__arcanix_path"
+      unset __arcanix_path
     fi
   '';
 
-  # NixOS's prompt (programs.bash.promptInit's default), with the phone's name: NIXUP_HOSTNAME (its device name, or
+  # NixOS's prompt (programs.bash.promptInit's default), with the phone's name: ARCANIX_HOSTNAME (its device name, or
   # networking.hostName), as the kernel's (\h) is Android's own ("localhost").
   prompt = ''
     # Provide a nice prompt if the terminal supports it.
     if [ "$TERM" != "dumb" ] || [ -n "$INSIDE_EMACS" ]; then
       PROMPT_COLOR="1;31m"
       ((UID)) && PROMPT_COLOR="1;32m"
-      __host="''${NIXUP_HOSTNAME:-\h}"
+      __host="''${ARCANIX_HOSTNAME:-\h}"
       if [ -n "$INSIDE_EMACS" ]; then
         # Emacs term mode doesn't support xterm title escape sequence (\e]0;)
         PS1="\n\[\033[$PROMPT_COLOR\][\u@$__host:\w]\\$\[\033[0m\] "
@@ -139,7 +139,7 @@ in
         default = { };
         example = { EDITOR = "nvim"; };
         description = ''
-          Environment variables every session in Nixup's view gets (ssh, the app's terminal, nixup-shell), as on NixOS:
+          Environment variables every session in Arcanix's view gets (ssh, the app's terminal, arcanix-shell), as on NixOS:
           a value, or a list of them (joined with ":"); null leaves one out.
         '';
       };
@@ -154,8 +154,8 @@ in
         default = "";
         example = ''export PATH="$PATH:/storage/emulated/0/bin"'';
         description = ''
-          Shell commands every session in Nixup's view runs first, as NixOS's environment.extraInit: an ssh login or
-          command, the app's terminal and nixup-shell, for root and every user (plain sh).
+          Shell commands every session in Arcanix's view runs first, as NixOS's environment.extraInit: an ssh login or
+          command, the app's terminal and arcanix-shell, for root and every user (plain sh).
         '';
       };
     };
@@ -191,7 +191,7 @@ in
         enabled = nixosShells;
       };
 
-      # /etc/nixup/environment: what a session runs first when NixOS's /etc/set-environment is not there.
+      # /etc/arcanix/environment: what a session runs first when NixOS's /etc/set-environment is not there.
       system.build.androidEnvironment = if nixosShells then "" else androidEnvironment;
     }
 

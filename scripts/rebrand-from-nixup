@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Rewrites Nixup's names to Arcanix's in a patch on stdin, for porting commits from upstream
+# by-architect/Nixup:
+#
+#   git fetch upstream
+#   git format-patch --stdout <from>..<to> | scripts/rebrand-from-nixup | git am -3
+#
+# A filter over patches rather than over the tree, because the tree keeps some Nixup names on
+# purpose: the code that takes over a Nixup install (/data/adb/nixup, dev.nixup.manager,
+# nixupConfigurations, ...). It was also run over the whole tree once, for the fork itself.
+set -euo pipefail
+
+# URLs first, before the bare-name rules below would half-rewrite them.
+exec sed \
+  -e 's#github:by-architect/Nixup#github:cramt/arcanix#g' \
+  -e 's#https://github.com/by-architect/Nixup#https://github.com/cramt/arcanix#g' \
+  -e 's#by-architect\.github\.io/Nixup#cramt.github.io/arcanix#g' \
+  -e 's#Nixup#Arcanix#g' \
+  -e 's#nixup#arcanix#g' \
+  -e 's#NIXUP#ARCANIX#g'

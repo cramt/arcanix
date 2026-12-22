@@ -1,14 +1,14 @@
 name: Bug report
-description: Something in Nixup is broken or does not work as expected.
+description: Something in Arcanix is broken or does not work as expected.
 title: "[BUG] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug. Please [search the existing issues](https://github.com/by-architect/Nixup/issues?q=is%3Aissue) first; if the bug is already reported, add a thumbs up reaction to it instead.
+        Thanks for taking the time to report a bug. Please [search the existing issues](https://github.com/cramt/arcanix/issues?q=is%3Aissue) first; if the bug is already reported, add a thumbs up reaction to it instead.
 
-        Keep `[BUG]` at the start of the title and add a short summary after it, for example `[BUG] The ntfy service stops after a restart`. Security problems must be reported privately, as a [security advisory](https://github.com/by-architect/Nixup/security/advisories/new).
+        Keep `[BUG]` at the start of the title and add a short summary after it, for example `[BUG] The ntfy service stops after a restart`. Security problems must be reported privately, as a [security advisory](https://github.com/cramt/arcanix/security/advisories/new).
   - type: textarea
     id: what-happened
     attributes:
@@ -35,7 +35,7 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: Which part of Nixup is it about?
+      label: Which part of Arcanix is it about?
       multiple: true
       options:
         - Building the config, generations and rollbacks
@@ -44,7 +44,7 @@ body:
         - Nix packages, the terminal, users or Home Manager
         - Services (Tailscale, ssh, ntfy, calendar and contacts sync, your own)
         - Backups and restores
-        - The Nixup app (Build, Updates, Services, Backups, Logs)
+        - The Arcanix app (Build, Updates, Services, Backups, Logs)
         - Installing or updating the Magisk module
         - Something else
     validations:
@@ -58,8 +58,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Nixup version
-      description: Shown in Magisk → Modules, under Nixup.
+      label: Arcanix version
+      description: Shown in Magisk → Modules, under Arcanix.
       placeholder: "0.1.13"
     validations:
       required: true

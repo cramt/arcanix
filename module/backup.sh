@@ -18,17 +18,17 @@
 #   parts <app> <snapshot>   what one backup of the app has
 #   restic <arguments>       restic itself, with the repository and its password
 # status, list and parts with --json say it as one line of JSON, for the app, without logging it.
-# (NIXUP_PROFILE: another profile's backups for one command, with its own record of what was
+# (ARCANIX_PROFILE: another profile's backups for one command, with its own record of what was
 # backed up when, next to it: tests.)
 MODDIR=${0%/*}
 BY=${1:-manual}
 MODE=${2:-now}
 [ $# -ge 2 ] && shift 2
 . "$MODDIR/common.sh"
-[ -n "$NIXUP_PROFILE" ] && PROFILE=$NIXUP_PROFILE
+[ -n "$ARCANIX_PROFILE" ] && PROFILE=$ARCANIX_PROFILE
 
 # Straight to the engine: what the app reads, and restic, which may ask or show more than lines.
-direct() { CLASSPATH="$MODDIR/app.apk" exec /system/bin/app_process /system/bin dev.nixup.manager.engine.Main "$@"; }
+direct() { CLASSPATH="$MODDIR/app.apk" exec /system/bin/app_process /system/bin dev.arcanix.manager.engine.Main "$@"; }
 case " $* " in
   *" --json "*)
     case "$MODE" in

@@ -12,9 +12,9 @@
 #                    is true, and only tells about the others in a notification. It runs
 #                    on Wi-Fi (on mobile data too with android.updates.onlyOnUnmetered =
 #                    false), with the battery not low, not within an hour of the last one
-#   self             looks for a newer Nixup (its module's update.json, as the Magisk
+#   self             looks for a newer Arcanix (its module's update.json, as the Magisk
 #                    app does), which check and auto do too
-#   self-install     installs the newer Nixup, once it is checked (Nixup's module,
+#   self-install     installs the newer Arcanix, once it is checked (Arcanix's module,
 #                    newer, its app signed with the installed app's key): from the next restart
 MODDIR=${0%/*}
 BY=${1:-manual}
@@ -22,10 +22,10 @@ MODE=${2:-check}
 [ $# -ge 2 ] && shift 2
 . "$MODDIR/common.sh"
 
-# Nixup itself, which needs no build.
+# Arcanix itself, which needs no build.
 case "$MODE" in
-  self) run_open update "Nixup's update check"; engine self-update; exit $? ;;
-  self-install) run_open update "Nixup's update"; event update start "Updating Nixup"; engine self-update --install; exit $? ;;
+  self) run_open update "Arcanix's update check"; engine self-update; exit $? ;;
+  self-install) run_open update "Arcanix's update"; event update start "Updating Arcanix"; engine self-update --install; exit $? ;;
 esac
 
 [ -f "$PROFILE" ] || { log "No build yet: nothing to update"; exit 0; }
@@ -57,9 +57,9 @@ esac
 status=$?
 # (Not after one that did not run: a build had the apps' lock, and makes its own generation.)
 [ "$MODE" != check ] && [ "$status" = 0 ] && [ -f "$PROFILE" ] && new_generation
-# And Nixup itself; one that cannot be checked now (offline, no release yet) only says so.
+# And Arcanix itself; one that cannot be checked now (offline, no release yet) only says so.
 if [ "$MODE" != now ]; then
-  log "== Nixup"
-  engine self-update || log "Nixup's own update could not be checked (see above)"
+  log "== Arcanix"
+  engine self-update || log "Arcanix's own update could not be checked (see above)"
 fi
 exit $status

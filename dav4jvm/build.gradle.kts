@@ -1,6 +1,6 @@
 // DAVx⁵'s dav4jvm (Mozilla Public License 2.0, see LICENSE), from github.com/bitfireAT/dav4jvm (4.1.0, commit
 // 2527df1): WebDAV, CalDAV and CardDAV requests and their answers, over Ktor. The app's CalDAV/CardDAV sync
-// (services.caldav) talks to the servers with it. Only its build file is Nixup's: the library's own builds a plain
+// (services.caldav) talks to the servers with it. Only its build file is Arcanix's: the library's own builds a plain
 // JVM library, this one an Android library (its code is the same).
 plugins {
     id("com.android.library")

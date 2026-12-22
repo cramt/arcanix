@@ -265,7 +265,7 @@ in
           of android.packages has it, nor keep. It is hidden from the user, as Android's device
           policies remove an app: gone for the user (no icon, it cannot run), but kept on the phone as
           it is, with its data, permissions and settings, so it comes back exactly as it was when
-          strict is off again, when keep or a list names it, and when the module is removed. Nixup's
+          strict is off again, when keep or a list names it, and when the module is removed. Arcanix's
           app, the root solution's (Magisk, also hidden under another name; KernelSU; APatch) and the
           apps the config needs (a user's androidApp) always stay, and a build stops rather than remove
           the launcher or the keyboard in use. The apps that came with the phone are debloat's
@@ -314,7 +314,7 @@ in
       description = ''
         Whether the phone's own update check (every 6 hours: the updates of the config's apps,
         installed by themselves where android.settings.repo.<repo>.autoupdatePackages is true
-        and told about otherwise, and a newer Nixup) runs only on an unmetered network (Wi-Fi),
+        and told about otherwise, and a newer Arcanix) runs only on an unmetered network (Wi-Fi),
         as system.autoUpgrade's android.autoUpgrade.onlyOnUnmetered; false: on mobile data too.
         A check that comes while the phone is on no network it may use waits for one: as soon
         as the phone joins one (Wi-Fi; with false, any network, as when it is back online), it

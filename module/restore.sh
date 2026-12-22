@@ -1,10 +1,10 @@
 # Gives back what the module changed, from the values recorded in
-# /data/adb/nixup/original before its first change. apply.sh sources it to give
+# /data/adb/arcanix/original before its first change. apply.sh sources it to give
 # back one option that left the config. After the module is removed, uninstall.sh
-# puts it in Magisk's service.d as nixup-restore.sh: then, once Android is up,
+# puts it in Magisk's service.d as arcanix-restore.sh: then, once Android is up,
 # it gives back everything, removes the app and the module's data, and itself.
 # It uses nothing from the module's folder, which is gone by then.
-ORIGINAL=/data/adb/nixup/original
+ORIGINAL=/data/adb/arcanix/original
 
 restore_dark_mode() {
   was=$(cat "$ORIGINAL/darkMode" 2>/dev/null) || return 0
@@ -17,8 +17,8 @@ restore_dark_mode() {
 # again; their data stays, so installing one again brings it back. pm gets no
 # input: it would hand the list file to Android, which may not read /data/adb.
 restore_apps() {
-  owned=/data/adb/nixup/owned
-  [ -f "$owned" ] || owned=/data/adb/nixup/fdroid/owned
+  owned=/data/adb/arcanix/owned
+  [ -f "$owned" ] || owned=/data/adb/arcanix/fdroid/owned
   [ -f "$owned" ] || return 0
   while read -r app; do
     [ -n "$app" ] && pm uninstall -k --user current "$app" < /dev/null > /dev/null 2>&1 && echo "Removed $app (its data is kept)"
@@ -41,7 +41,7 @@ restore_debloat() {
 # The apps strict hid (android.strict) come back, as they were: they stayed on the
 # phone with their data (the engine does this; this is for when it could not run).
 restore_strict() {
-  hidden=/data/adb/nixup/hidden
+  hidden=/data/adb/arcanix/hidden
   [ -f "$hidden" ] || return 0
   # (One that did not come back stays listed, for the next try at a start.)
   left=
@@ -61,7 +61,7 @@ restore_strict() {
 # The apps the module put in Obtainium's list go out of it again (the engine does
 # this; this is for when it could not run). Only the files the module wrote.
 restore_obtainium() {
-  told=/data/adb/nixup/repos/obtainium/told
+  told=/data/adb/arcanix/repos/obtainium/told
   [ -f "$told" ] || return 0
   while read -r file; do
     case "$file" in
@@ -74,16 +74,16 @@ restore_obtainium() {
 # The services stop (the engine does this, logging out of Tailscale first; this is
 # for when it could not run): their loops, then the programs they ran.
 restore_services() {
-  for pidfile in /data/adb/nixup/services/*/supervisor.pid /data/adb/nixup/units/*/supervisor.pid; do
+  for pidfile in /data/adb/arcanix/services/*/supervisor.pid /data/adb/arcanix/units/*/supervisor.pid; do
     [ -f "$pidfile" ] || continue
     pid=$(cat "$pidfile" 2> /dev/null)
-    # Only a supervisor of Nixup's: after a restart its number may be any other process's.
-    [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2> /dev/null | grep -q nixup && kill "$pid" 2> /dev/null
+    # Only a supervisor of Arcanix's: after a restart its number may be any other process's.
+    [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2> /dev/null | grep -q arcanix && kill "$pid" 2> /dev/null
   done
-  pkill -f /data/adb/nixup/services/ 2> /dev/null
+  pkill -f /data/adb/arcanix/services/ 2> /dev/null
 }
 
-if [ "${0##*/}" = nixup-restore.sh ]; then
+if [ "${0##*/}" = arcanix-restore.sh ]; then
   until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
   # The apps' settings and the shared storage read right once the phone was unlocked (its first unlock after a start),
   # as a build waits for it too.
@@ -91,10 +91,10 @@ if [ "${0##*/}" = nixup-restore.sh ]; then
   restore_dark_mode
   # The engine gives back every app setting and removes the apps it installed;
   # restore_apps is there for a module from before the engine.
-  engine=/data/adb/nixup/engine.apk
+  engine=/data/adb/arcanix/engine.apk
   restored=0
   if [ -f "$engine" ]; then
-    CLASSPATH="$engine" /system/bin/app_process /system/bin dev.nixup.manager.engine.Main restore < /dev/null || restored=$?
+    CLASSPATH="$engine" /system/bin/app_process /system/bin dev.arcanix.manager.engine.Main restore < /dev/null || restored=$?
   fi
   restore_apps
   restore_debloat
@@ -103,14 +103,14 @@ if [ "${0##*/}" = nixup-restore.sh ]; then
   restore_services
   # What did not go back (the engine says so) is tried again at the next start, 3 times: until then its records of
   # what was there before stay, with the engine and this script.
-  tries=$(cat /data/adb/nixup/restore-tries 2> /dev/null || echo 0)
+  tries=$(cat /data/adb/arcanix/restore-tries 2> /dev/null || echo 0)
   if [ "$restored" != 0 ] && [ "$tries" -lt 3 ]; then
-    echo $((tries + 1)) > /data/adb/nixup/restore-tries
+    echo $((tries + 1)) > /data/adb/arcanix/restore-tries
     exit 0
   fi
-  pm uninstall dev.nixup.manager < /dev/null > /dev/null 2>&1
-  rm -rf /data/adb/nixup
-  # Where Seraph (Nixup's old name) kept its data, left as a link to it by the install.
-  [ -L /data/adb/seraph ] && rm -f /data/adb/seraph
+  pm uninstall dev.arcanix.manager < /dev/null > /dev/null 2>&1
+  rm -rf /data/adb/arcanix
+  # Where Nixup (which Arcanix is a fork of) kept its data, left as a link to it by the install.
+  [ -L /data/adb/nixup ] && rm -f /data/adb/nixup
   rm -f "$0"
 fi

@@ -3,7 +3,7 @@
 #   nix-instantiate --eval --strict --json --readonly-mode nix/profile.nix --argstr configFile "$PWD/config/configuration.nix"
 # Evaluating it builds and downloads nothing: --readonly-mode works out the Nix packages' store
 # paths without writing to a store, and the phone fetches them after. A flake does the same with
-# nixup.lib.nixupSystem (see /flake.nix).
+# arcanix.lib.arcanixSystem (see /flake.nix).
 #
 # The repositories are in the configuration itself, so the module first evaluates it with
 # reposOnly = true: that needs no package names, and gives the repositories to fetch the indexes
@@ -16,11 +16,11 @@
 { configFile, reposDir ? "", reposOnly ? false, part ? "", nixpkgs ? ""
 , lib ? if nixpkgs != "" then import (/. + nixpkgs + "/lib") else import <nixpkgs/lib> }:
 let
-  nixup = import ./eval.nix {
+  arcanix = import ./eval.nix {
     inherit lib reposDir;
     nixpkgs = if nixpkgs == "" then null else /. + nixpkgs;
     modules = [ (/. + configFile) ];
   };
 in
 # part: another of config.system.build's, like secretsToDeliver.
-nixup.config.system.build.${if part != "" then part else if reposOnly then "repos" else "profile"}
+arcanix.config.system.build.${if part != "" then part else if reposOnly then "repos" else "profile"}

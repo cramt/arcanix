@@ -6,15 +6,15 @@
 #                                 the assertions and shows the warnings, as nixos-rebuild does
 #   config.system.build.secrets   how each secret gets to the phone: { file = <its path where the
 #                                 config is built>; } or { text = true; } (secretTexts has it), or
-#                                 neither, which nixup-rebuild sends; never in the profile
+#                                 neither, which arcanix-rebuild sends; never in the profile
 { config, options, lib, pkgs, ... }:
 let
   # Whether there are Nix packages for a shell: environment.systemPackages, or a user's (its profile: nix/users.nix).
   anyPackages = config.environment.systemPackages != [ ] || lib.any (user: user.enable && user.packages != [ ]) (lib.attrValues config.users.users);
   # What a shell has besides environment.systemPackages, as on NixOS.
   shellPackages = lib.optionals anyPackages (with pkgs; [ bashInteractive coreutils findutils gnugrep gnused less ]);
-  # The shell's part of the profile, as a shell on NixOS has it: nixup-shell's PATH (environment.systemPackages first; a
-  # user's profile goes before it), the shell Nixup's login starts (users.defaultUserShell, else bash), with NixOS's
+  # The shell's part of the profile, as a shell on NixOS has it: arcanix-shell's PATH (environment.systemPackages first; a
+  # user's profile goes before it), the shell Arcanix's login starts (users.defaultUserShell, else bash), with NixOS's
   # shells' environment (nix/shells.nix) /run/current-system/sw, which is system.path, and the view's /usr/bin/env;
   # none without Nix packages.
   shellPart = if !anyPackages then null else {
@@ -186,7 +186,7 @@ in
           }
           else app._id
         )) config.android.packages;
-        # Their APKs (see nixApks above), installed from Nixup's store.
+        # Their APKs (see nixApks above), installed from Arcanix's store.
         inherit nixApks;
         settings = lib.mapAttrs (name: _: { autoupdatePackages = settings.repo.${name}.autoupdatePackages or false; })
           (repos // { obtainium = { }; playstore = { }; });
@@ -221,7 +221,7 @@ in
         activation = config.system.build.activation;
         # The secrets' names: the phone checks each is there, and removes one that left.
         secrets = lib.attrNames config.android.secrets;
-        # The services (systemd.services, Nixup's own and NixOS's modules' among them) as the
+        # The services (systemd.services, Arcanix's own and NixOS's modules' among them) as the
         # engine runs them, with the view's /etc files (environment.etc), hosts and DNS servers
         # (networking.hosts, networking.nameservers) and the folders systemd.tmpfiles makes; and
         # every store path the phone needs for them, environment.systemPackages and the

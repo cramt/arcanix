@@ -20,7 +20,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- The CalDAV/CardDAV sync (services.caldav), as DAVx⁵'s: Android's calendar and contacts, which the build grants
-         when services.caldav is on; the sync framework's settings of Nixup's own accounts; and the tasks apps it syncs
+         when services.caldav is on; the sync framework's settings of Arcanix's own accounts; and the tasks apps it syncs
          with (Tasks.org, OpenTasks, jtx Board), whose permissions the build grants when they are installed. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
@@ -59,7 +59,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Nixup"
+            android:theme="@style/Theme.Arcanix"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -67,8 +67,8 @@
             </intent-filter>
         </activity>
 
-        <!-- The terminal: root's shell in Nixup's view, with the config's Nix packages. An app of its own on the home
-             screen and in the recent apps (its icon, its task), which Nixup's menu opens too. -->
+        <!-- The terminal: root's shell in Arcanix's view, with the config's Nix packages. An app of its own on the home
+             screen and in the recent apps (its icon, its task), which Arcanix's menu opens too. -->
         <activity
             android:name=".terminal.TerminalActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
@@ -77,7 +77,7 @@
             android:label="@string/terminal"
             android:launchMode="singleTask"
             android:roundIcon="@mipmap/ic_terminal_launcher"
-            android:taskAffinity="dev.nixup.manager.terminal"
+            android:taskAffinity="dev.arcanix.manager.terminal"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -113,7 +113,7 @@
             android:name=".NtfyActionReceiver"
             android:exported="false" />
 
-        <!-- UnifiedPush (services.ntfy.unifiedPush): Nixup as a distributor other apps (Element, ...) can pick, which they
+        <!-- UnifiedPush (services.ntfy.unifiedPush): Arcanix as a distributor other apps (Element, ...) can pick, which they
              ask for an endpoint and find by this receiver; and its link activity. Off until the ntfy service turns them
              on (see UnifiedPush.kt). -->
         <receiver
@@ -153,7 +153,7 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- The CalDAV/CardDAV sync (services.caldav), as DAVx⁵'s: Nixup's account type, with Android's sync adapters
+        <!-- The CalDAV/CardDAV sync (services.caldav), as DAVx⁵'s: Arcanix's account type, with Android's sync adapters
              for the calendars and the tasks apps; and the address books' account type, with the contacts' adapter. -->
         <service
             android:name=".dav.sync.account.AccountAuthenticatorService"

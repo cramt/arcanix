@@ -1,4 +1,8 @@
-# Nixup
+# Arcanix
+
+> Arcanix is a hard fork of [Nixup](https://github.com/by-architect/Nixup) by neo. Installing Arcanix over Nixup
+> takes over its data, module and app, and flakes written for Nixup (`nixupConfigurations`, `inputs.nixup`) still
+> build.
 
 Configure a rooted Android phone with Nix, as NixOS does: apps, app settings, system settings, services and
 backups, all from one `configuration.nix`.
@@ -6,16 +10,16 @@ backups, all from one `configuration.nix`.
 > **Warning:** this project is still in development. Back up everything first. I am not responsible for any
 > data loss.
 
-**[Read the documentation →](https://by-architect.github.io/Nixup/docs.html)**
+**[Read the documentation →](https://cramt.github.io/arcanix/docs.html)**
 
-**ALL OPTIONS: https://github.com/by-architect/Nixup/blob/main/templates/default/configuration.nix**
+**ALL OPTIONS: https://github.com/cramt/arcanix/blob/main/templates/default/configuration.nix**
 
 ## Aim Of The Project
 
 This project aims to close the gap between Android and Nix. You can install NixOS on a phone, but it does
 not support every phone. Nix-on-Droid, on the other hand, does not have the permissions needed to manage
 Android itself. What I found missing: a native app backup system driven by the config, installing apps from
-F-Droid-like repositories from a config, stable background services and scripts, app settings, and more. Nixup
+F-Droid-like repositories from a config, stable background services and scripts, app settings, and more. Arcanix
 is built to cover all of these.
 
 ## FEATURES
@@ -29,22 +33,22 @@ is built to cover all of these.
 
 ## What It Manages
 
-- [Apps](https://by-architect.github.io/Nixup/docs.html#apps) from F-Droid-style repositories, developers'
-  releases (GitHub, GitLab, Codeberg) and [Google Play](https://by-architect.github.io/Nixup/docs.html#google-play)
-- [Apps from Nix](https://by-architect.github.io/Nixup/docs.html#nix-apks): an APK that is a Nix package (a
+- [Apps](https://cramt.github.io/arcanix/docs.html#apps) from F-Droid-style repositories, developers'
+  releases (GitHub, GitLab, Codeberg) and [Google Play](https://cramt.github.io/arcanix/docs.html#google-play)
+- [Apps from Nix](https://cramt.github.io/arcanix/docs.html#nix-apks): an APK that is a Nix package (a
   `fetchurl` of a release, a build of the app, or a file next to the config), pinned like the rest of the config
-- [App settings](https://by-architect.github.io/Nixup/docs.html#app-settings) and
-  [system settings](https://by-architect.github.io/Nixup/docs.html#system-settings)
-- [Packages and a terminal](https://by-architect.github.io/Nixup/docs.html#packages), users and
-  [Home Manager](https://by-architect.github.io/Nixup/docs.html#home-manager)
-- [Services](https://by-architect.github.io/Nixup/docs.html#services) and
-  [NixOS's own service modules](https://by-architect.github.io/Nixup/docs.html#nixos-modules)
-- Encrypted [backups](https://by-architect.github.io/Nixup/docs.html#backups) of apps and folders
-- Calendars, contacts and tasks from CalDAV/CardDAV servers, synced by Nixup's app itself with DAVx⁵'s sync
+- [App settings](https://cramt.github.io/arcanix/docs.html#app-settings) and
+  [system settings](https://cramt.github.io/arcanix/docs.html#system-settings)
+- [Packages and a terminal](https://cramt.github.io/arcanix/docs.html#packages), users and
+  [Home Manager](https://cramt.github.io/arcanix/docs.html#home-manager)
+- [Services](https://cramt.github.io/arcanix/docs.html#services) and
+  [NixOS's own service modules](https://cramt.github.io/arcanix/docs.html#nixos-modules)
+- Encrypted [backups](https://cramt.github.io/arcanix/docs.html#backups) of apps and folders
+- Calendars, contacts and tasks from CalDAV/CardDAV servers, synced by Arcanix's app itself with DAVx⁵'s sync
 - Notifications from [ntfy](https://ntfy.sh) topics, on ntfy.sh or a server of your own, with no ntfy app; and
-  UnifiedPush for apps like Element, with Nixup as their push distributor
-- [Generations](https://by-architect.github.io/Nixup/docs.html#building) you can roll back to, built on the
-  phone or [from a PC](https://by-architect.github.io/Nixup/docs.html#from-a-pc)
+  UnifiedPush for apps like Element, with Arcanix as their push distributor
+- [Generations](https://cramt.github.io/arcanix/docs.html#building) you can roll back to, built on the
+  phone or [from a PC](https://cramt.github.io/arcanix/docs.html#from-a-pc)
 
 ## Screenshots
 
@@ -143,7 +147,7 @@ Services, with NixOS's own options:
     };
   };
 
-  # Calendars and contacts from a CalDAV/CardDAV server, synced by Nixup's app itself (DAVx⁵'s sync)
+  # Calendars and contacts from a CalDAV/CardDAV server, synced by Arcanix's app itself (DAVx⁵'s sync)
   services.caldav = {
     enable = true;
     accounts.home = {
@@ -182,7 +186,7 @@ App and system settings:
 }
 ```
 
-More, with every option: [the documentation](https://by-architect.github.io/Nixup/docs.html).
+More, with every option: [the documentation](https://cramt.github.io/arcanix/docs.html).
 
 ## Requirements
 
@@ -193,56 +197,56 @@ More, with every option: [the documentation](https://by-architect.github.io/Nixu
 
 ## Installation And Setup
 
-1. Download `nixup-v<version>.zip` from the [releases](https://github.com/by-architect/Nixup/releases).
+1. Download `arcanix-v<version>.zip` from the [releases](https://github.com/cramt/arcanix/releases).
 2. Magisk → Modules → Install from storage → pick the zip, then restart the phone.
-3. Open **Nixup**, and allow root and notifications.
+3. Open **Arcanix**, and allow root and notifications.
 4. Turn on USB debugging (Settings → Developer options), plug the phone into your computer, and allow the computer
    on the phone's screen.
-5. On the computer, start `nixup`, which takes you through the rest step by step:
+5. On the computer, start `arcanix`, which takes you through the rest step by step:
 
    ```sh
-   nix run github:by-architect/Nixup#nixup
+   nix run github:cramt/arcanix#arcanix
    ```
 
-   ![nixup's menu: the phone, the config, and what to do](screenshots/nixup.png)
+   ![arcanix's menu: the phone, the config, and what to do](screenshots/arcanix.png)
 
-6. **Make a config from a phone**: pick the phone (allow Shell when Magisk asks on its screen). nixup reads its apps
+6. **Make a config from a phone**: pick the phone (allow Shell when Magisk asks on its screen). arcanix reads its apps
    and settings into a config that keeps the phone as it is, then asks about the rest: updates, adb and SSH,
    Tailscale, backups, Nix packages and more (Enter skips a question). Nothing is written before you have seen it.
-7. Build it, which nixup offers next: **Dry run on the phone** shows what a build would change, changing nothing,
+7. Build it, which arcanix offers next: **Dry run on the phone** shows what a build would change, changing nothing,
    and **Build it** makes the phone follow the config (after a dry run: **Build a config on a phone**, in the menu).
 
 Later, **Change a config** in the same menu answers the questions again, and **Build a config on a phone** applies
-the change. What each step does: [From A Computer: nixup](#from-a-computer-nixup).
+the change. What each step does: [From A Computer: arcanix](#from-a-computer-arcanix).
 
 Without a computer: press **New** in the app for a starter config, and follow
-[Your first build](https://by-architect.github.io/Nixup/docs.html#first-build).
+[Your first build](https://cramt.github.io/arcanix/docs.html#first-build).
 
-## From A Computer: nixup
+## From A Computer: arcanix
 
-`nixup` takes you through it all from a computer, step by step, in a menu (arrow keys and Enter; each question says
+`arcanix` takes you through it all from a computer, step by step, in a menu (arrow keys and Enter; each question says
 what its option does, and Enter skips it):
 
 ```sh
-nix run github:by-architect/Nixup#nixup
+nix run github:cramt/arcanix#arcanix
 ```
 
-- **Make a config from a phone**: pick a phone adb sees (over USB, or the network); nixup reads its apps and
+- **Make a config from a phone**: pick a phone adb sees (over USB, or the network); arcanix reads its apps and
   settings, then asks about what a phone cannot tell: app updates (enable, disable or skip, for each source too),
   updates on mobile data, a daily rebuild, adb over the network, this computer's adb and SSH keys, SSH, Tailscale,
   ntfy, CalDAV, Syncthing, backups, Nix packages (each looked up first: built for 64-bit ARM, and in cache.nixos.org),
   a Google Play sign-in for the account's token (it says whether the phone has an account signed in, which its Google
-  Play apps need otherwise), and a flake.nix too. A phone that runs a config of Nixup's already is told about: one
+  Play apps need otherwise), and a flake.nix too. A phone that runs a config of Arcanix's already is told about: one
   made from the phone has its apps and settings, not that config's services and secrets.
 - **Change a config**: the same questions about a config you have: its file, of any name (configuration.nix, or a
   host's default.nix in a flake with other machines and shared modules), or its folder. Each shows what the config
   has now and where that is set, as a build reads it, through its flake. An answer changes that option where the file
   writes it, and nothing else; an option another module sets, a value the file works out (from secrets, say), or one
-  the Nixup its flake.lock pins has not got, is pointed out and left as it is. You see the change, checked in the
-  flake's configuration with Nixup's options, before anything is written.
+  the Arcanix its flake.lock pins has not got, is pointed out and left as it is. You see the change, checked in the
+  flake's configuration with Arcanix's options, before anything is written.
 - **Build a config on a phone**: the config is looked over first (its flake and which of its phones it makes,
   flake.lock, the files it names, git and its submodules), then built on the computer and applied on the phone
-  (`nixup-rebuild --flake '<flake>?submodules=1#<phone>'`), or copied to the phone and built there when its folder
+  (`arcanix-rebuild --flake '<flake>?submodules=1#<phone>'`), or copied to the phone and built there when its folder
   has all it needs (the files the phone's folder has besides are named before they are replaced); or the phone
   builds its own config, the one its app's Config picked. A dry run shows what would change.
 - **Generations**: the phone's builds so far, each with the config it was built from (and the computer, for one
@@ -253,26 +257,12 @@ The phone's panel says which config its generation was built from, and which one
 app's Build, and a daily rebuild): after a build on a computer they are not the same, and the question about the daily
 rebuild says what it would build.
 
-The same steps without questions, for scripts: `nixup-config create`, `nixup-rebuild switch` and `nixup-play-login`
-(`nix run github:by-architect/Nixup#<name> -- --help`).
-
-## Roadmap
-
-What is done and what comes next is on the [Nixup Roadmap](https://github.com/users/by-architect/projects/2)
-board. It has a column for each version (the releases so far, then the next one) and one each for feature
-requests and bug reports that are not planned for a version yet. Every card has a tag that says where it is:
-
-| Tag          | Means                                   |
-|--------------|-----------------------------------------|
-| `Waiting`    | Not started yet                         |
-| `Working on` | Being made now                          |
-| `Done`       | Finished, in its version's release      |
-
-When a request is planned, its card moves to the version it will come in.
+The same steps without questions, for scripts: `arcanix-config create`, `arcanix-rebuild switch` and `arcanix-play-login`
+(`nix run github:cramt/arcanix#<name> -- --help`).
 
 ## Issues
 
-Open an [issue](https://github.com/by-architect/Nixup/issues/new/choose) with one of the two forms, which start the
+Open an [issue](https://github.com/cramt/arcanix/issues/new/choose) with one of the two forms, which start the
 title with its kind:
 
 | Title starts with   | For                                              |
@@ -280,13 +270,12 @@ title with its kind:
 | `[BUG]`             | Something is broken or does not work as expected |
 | `[FEATURE REQUEST]` | An idea or an improvement                        |
 
-New issues show up on the roadmap board by themselves, tagged `Waiting`: bug reports in the Bugs column, feature
-requests in the Features column. Please search the existing issues first; if yours is already there, add a thumbs
+Please search the existing issues first; if yours is already there, add a thumbs
 up reaction to it instead of opening a new one. Security problems should be reported privately, as a
-[security advisory](https://github.com/by-architect/Nixup/security/advisories/new).
+[security advisory](https://github.com/cramt/arcanix/security/advisories/new).
 
 ## License
 
-[GPL-3.0](LICENSE). Nixup includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options
+[GPL-3.0](LICENSE). Arcanix includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options
 (MIT), DAVx⁵'s synctools (GPL-3.0) and dav4jvm (MPL 2.0) for the calendar and contacts sync, ships Nix
 (LGPL 2.1) and uses Aurora OSS's gplayapi (GPL-3.0) for Google Play; see [NOTICE](NOTICE).

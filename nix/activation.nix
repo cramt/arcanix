@@ -15,17 +15,17 @@
 #                                  (switch, dry-activate) as $1 and $2: one that fails stops the build, and nothing
 #                                  changes. NIXOS_NO_CHECK=1 leaves them out, as on NixOS.
 #
-# They run in Nixup's view of the phone (as its services do: nix/units.nix), with bash, and coreutils, findutils, grep
+# They run in Arcanix's view of the phone (as its services do: nix/units.nix), with bash, and coreutils, findutils, grep
 # and sed on PATH, then Android's commands (NixOS's have glibc's getent, shadow and util-linux too: give a script its
 # own, ${pkgs.foo}/bin/foo, as on NixOS). $systemConfig (NixOS's system) is not there.
 #
-# Nixup's own (NixOS has no such thing): an activation script's undo, run once when the script leaves the config and
+# Arcanix's own (NixOS has no such thing): an activation script's undo, run once when the script leaves the config and
 # when the module goes, so that what the script did is put back, as with every other option.
 #
-# NixOS's own scripts (users, groups, etc, specialfs, binsh, ...) are what Nixup does itself before the scripts run, or
+# NixOS's own scripts (users, groups, etc, specialfs, binsh, ...) are what Arcanix does itself before the scripts run, or
 # what a phone has not got: their names are there, so that a script can come after them (deps = [ "users" ];), and
 # whatever a module gives them never runs.
-{ config, lib, options, pkgs, _nixup, ... }:
+{ config, lib, options, pkgs, _arcanix, ... }:
 let
   inherit (lib) mkOption types;
 
@@ -33,7 +33,7 @@ let
     "no-nix-channel" ];
 
   # As NixOS takes each script: its text, or the text with what it comes after (and, for a system one, whether a dry
-  # run runs it too, and Nixup's undo).
+  # run runs it too, and Arcanix's undo).
   scriptType = system: types.either types.str (types.submodule {
     options = {
       deps = mkOption {
@@ -59,8 +59,8 @@ let
         default = "";
         example = "rm -f /data/local/tmp/greeting";
         description = ''
-          Nixup's own (NixOS has no such thing): what puts back what the script did, run once when the script leaves
-          the config, and when the module goes (as root, in Nixup's view, as the script runs).
+          Arcanix's own (NixOS has no such thing): what puts back what the script did, run once when the script leaves
+          the config, and when the module goes (as root, in Arcanix's view, as the script runs).
         '';
       };
     };
@@ -126,7 +126,7 @@ let
   userNames = lib.attrNames (lib.foldl' (all: one: all // one) { } options.system.userActivationScripts.definitions);
   checks = config.system.preSwitchChecks;
 
-  # Nixup's undo of a script, as a whole script.
+  # Arcanix's undo of a script, as a whole script.
   undoScript = name: text: ''
     set -e
     ${preamble}
@@ -174,8 +174,8 @@ in
       description = ''
         Shell script fragments each build runs as root, and each start of the phone, as NixOS's
         system.activationScripts: after the users, /etc and systemd.tmpfiles' folders are in place, before the services
-        start; in Nixup's view of the phone, with bash. Since they run every time, they must be idempotent and fast.
-        Nixup's own undo puts back what one did when it leaves the config, and when the module goes.
+        start; in Arcanix's view of the phone, with bash. Since they run every time, they must be idempotent and fast.
+        Arcanix's own undo puts back what one did when it leaves the config, and when the module goes.
       '';
       # As on NixOS: the whole script is there too, as script.
       apply = set: set // { script = activationScript set false; };
@@ -229,7 +229,7 @@ in
     # As on NixOS: the users' scripts in a unit of their own, which each normal user's systemd runs (NixOS's has
     # ConditionUser = "!@system": the phone runs users' units for its normal users only). Only with nixpkgs: a
     # configuration.nix's first look has none (its script needs coreutils), and asks for it (activationUsed).
-    systemd.user.services.nixos-activation = lib.mkIf (userNames != [ ] && _nixup.nixpkgs != null) {
+    systemd.user.services.nixos-activation = lib.mkIf (userNames != [ ] && _arcanix.nixpkgs != null) {
       description = "Run user-specific NixOS activation";
       script = config.system.userActivationScripts.script;
       serviceConfig.Type = "oneshot";

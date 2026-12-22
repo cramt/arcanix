@@ -1,3 +1,3 @@
 #!/system/bin/sh
-# nixos-version: NixOS's name for nixup-version, for tools written for NixOS (fastfetch, scripts): the same command.
-exec "${0%/*}/nixup-version" "$@"
+# nixos-version: NixOS's name for arcanix-version, for tools written for NixOS (fastfetch, scripts): the same command.
+exec "${0%/*}/arcanix-version" "$@"

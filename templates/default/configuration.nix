@@ -1,23 +1,23 @@
 # Logos's config: a POCO X3 NFC on crDroid (Android 16, based on LineageOS), as it is set up now
 # (read from the phone on 2026-11-02). It builds as it is, with no flake:
-#   on the phone   Nixup app: Config, pick this file, then Build (or Git: clone the repository
+#   on the phone   Arcanix app: Config, pick this file, then Build (or Git: clone the repository
 #                  it is in; Pull and build brings its new commits); or as root in a shell:
-#                  nixup-rebuild switch --file ./configuration.nix (dry-activate, --rollback, ...)
-#   on a PC        nix run github:by-architect/Nixup -- switch --file ./configuration.nix
+#                  arcanix-rebuild switch --file ./configuration.nix (dry-activate, --rollback, ...)
+#   on a PC        nix run github:cramt/arcanix -- switch --file ./configuration.nix
 #                  (it asks which of the phones adb sees)
 #
 # A config of a phone's own, from what it has now (its settings and apps):
-#   nix run github:by-architect/Nixup#nixup-config -- create
+#   nix run github:cramt/arcanix#arcanix-config -- create
 # or step by step in a menu, which asks about the rest too (updates, access, services, backups):
-#   nix run github:by-architect/Nixup#nixup
+#   nix run github:cramt/arcanix#arcanix
 #
 # As a start for another phone it builds there too: what that phone does not have (an app given
 # settings here, a LineageOS setting, a sensor) is told while building and left out. Put in your
 # own secrets first (marked "secret" below); they never go into this file.
 #
 # null: not managed, the phone keeps what you set by hand. An option taken out again goes back
-# to the value it had before Nixup changed it. Every option, explained: nix/*.nix in
-# github:by-architect/Nixup.
+# to the value it had before Arcanix changed it. Every option, explained: nix/*.nix in
+# github:cramt/arcanix.
 #
 #   1. Apps, packages and repositories
 #   2. App settings
@@ -80,7 +80,7 @@
   ];
 
   # Apps from Google Play, by package name in quotes, downloaded as Aurora Store does, with the
-  # Google account signed in on the phone (Nixup app: ⋮ → Google Play account): a build that lists
+  # Google account signed in on the phone (Arcanix app: ⋮ → Google Play account): a build that lists
   # some stops until one is. No Play Store or GApps needed.
   android.packages.playstore = [
     # "com.whatsapp"                              # WhatsApp: messenger
@@ -88,7 +88,7 @@
 
   android.playstore = {
     account = null;                               # "you@gmail.com": builds stop if another one is signed in
-    tokenFile = null;                             # ./google-play.token (nixup-play-login on a PC): no sign-in needed (secret)
+    tokenFile = null;                             # ./google-play.token (arcanix-play-login on a PC): no sign-in needed (secret)
   };
 
   # Updates of each source's apps: true installs them by itself (every 6 hours, on Wi-Fi), false
@@ -104,13 +104,13 @@
   android.updates.onlyOnUnmetered = true;         # false: checks on mobile data too (then joining any network checks)
 
   # The phone's other apps (sideloaded, debug builds, and Google Play apps not listed above) come
-  # from no repository here, so Nixup leaves them as they are. F-Droid has its own builds of
+  # from no repository here, so Arcanix leaves them as they are. F-Droid has its own builds of
   # Tailscale, KDE Connect, LocalSend, Organic Maps, Proton VPN and addy.io, signed with another
   # key than the ones installed: listing one here reinstalls it as F-Droid's build, its data kept.
 
   # Or strict: the phone has the apps of the lists above and no others. Each build removes the apps
   # installed by hand that no list has, nor keep: hidden from you, they stay on the phone as they
-  # are, so enable = false again (or keep, or a list) brings one back exactly as it was. Nixup's app,
+  # are, so enable = false again (or keep, or a list) brings one back exactly as it was. Arcanix's app,
   # the root solution's (Magisk, KernelSU, APatch) and the apps the config needs (users') stay.
   android.strict = {
     enable = false;                               # true: remove the apps no list has
@@ -294,7 +294,7 @@
 
   android.settings.developer = {
     enable = true;                                # Developer options shown
-    usbDebugging = true;                          # adb (false cuts it, also for nixup-rebuild)
+    usbDebugging = true;                          # adb (false cuts it, also for arcanix-rebuild)
     stayAwake = false;                            # screen on while charging
     animationScale = 1;                           # 0.5: twice as fast, 0: off
     showTaps = false;
@@ -422,7 +422,7 @@
   # Each app's APK and data, and folders, backed up by the phone itself into a restic repository
   # (encrypted, each file stored once). An app is backed up after it was used, a build that installs
   # it brings its data back, and an app not on any list comes back from its backup. By hand, any app
-  # (its APK, its data) or folder: the app's Backups tab, or su -c nixup-backup (list, status, now,
+  # (its APK, its data) or folder: the app's Backups tab, or su -c arcanix-backup (list, status, now,
   # restore, restic ...). Off while repository is null.
   android.backup = {
     repository = null;                            # "/storage/<card>/Backup", "sftp:me@pc:/backup/phone", ...
@@ -447,7 +447,7 @@
   # ==== 5. Scripts and services ================================================================
   # Services with NixOS's names and options, run from Nix packages, which the phone fetches from
   # cache.nixos.org (nixos-unstable) and runs where /nix exists. Logs: the app's Logs tab
-  # (/data/adb/nixup/units). A service that stops by itself or fails is told in a notification, and
+  # (/data/adb/arcanix/units). A service that stops by itself or fails is told in a notification, and
   # so is Tailscale's connection; the SSH server and adb, the phone's security, never are.
 
   services.tailscale = {
@@ -455,7 +455,7 @@
     package = pkgs.tailscale;                     # which build
     port = 41641;                                 # UDP port for direct connections; 0: any
     interfaceName = "userspace-networking";       # the only mode on a phone
-    authKeyFile = "/data/adb/nixup/secrets/tailscale.key";   # secret: auth key, logs in without a link
+    authKeyFile = "/data/adb/arcanix/secrets/tailscale.key";   # secret: auth key, logs in without a link
     # (or ./tailscale.key: a file next to this one; or the key itself, read from elsewhere, like
     #  hostConfig.tailscale.key from a JSON of secrets; or pkgs.writeText "key" …, as a module shared
     #  with NixOS makes it: each build puts any of them on the phone, root-only)
@@ -515,7 +515,7 @@
     relay.enable = false;                         # relay server: not on a phone (its other options, as on NixOS, are taken unused)
   };
 
-  # Calendars, contacts and tasks from CalDAV/CardDAV servers, synced by Nixup's app itself into Android's Calendar and
+  # Calendars, contacts and tasks from CalDAV/CardDAV servers, synced by Arcanix's app itself into Android's Calendar and
   # Contacts (DAVx⁵'s sync, no DAVx⁵ app; services.davx5 is its old name). Each account is added with no taps.
   services.caldav = {
     enable = false;                               # true: the accounts below, synced both ways
@@ -541,7 +541,7 @@
   };
 
   # Notifications from ntfy topics (ntfy.sh, or a server of your own), as ntfy's app shows them: the phone listens to
-  # the topics and each message is a notification of Nixup's app. Send one from anywhere: curl -d "Backup done"
+  # the topics and each message is a notification of Arcanix's app. Send one from anywhere: curl -d "Backup done"
   # ntfy.sh/<topic>. A connection that breaks asks for what it missed. Anyone who knows a topic's name on ntfy.sh can
   # read it: pick one no one guesses. (NixOS's services.ntfy-sh, below, is ntfy's server.)
   services.ntfy = {
@@ -555,7 +555,7 @@
     tokenFile = null;                             # ./ntfy-token: an access token (tk_…) for the server's topics, secret
     userName = null;                              # or a user of the server,
     passwordFile = null;                          # with its password: ./ntfy-password, secret
-    unifiedPush.enable = false;                   # true: Nixup's app is the UnifiedPush distributor (instead of ntfy's app),
+    unifiedPush.enable = false;                   # true: Arcanix's app is the UnifiedPush distributor (instead of ntfy's app),
                                                   # which Element, Element X, ... pick in their notification settings
     unifiedPush.server = null;                    # the server of their topics; null: server above. With logins, it must let
                                                   # anyone send to them: ntfy access everyone 'up*' write-only
@@ -598,7 +598,7 @@
     enable = true;                                # adb on (USB debugging); null: not managed
     port = null;                                  # 5555: over the network too, from boot (adb connect <phone>:5555)
     trustedKeys = [ ];                            # computers let in without asking: each one's ~/.android/adbkey.pub ("QAAAA…= neo@laptop")
-    trustedKeyFiles = [ ];                        # the same from files: ./laptop-adbkey.pub, or "/data/adb/nixup/secrets/adb_keys" on the phone
+    trustedKeyFiles = [ ];                        # the same from files: ./laptop-adbkey.pub, or "/data/adb/arcanix/secrets/adb_keys" on the phone
     forgetUnused = null;                          # false: keep every computer (Android forgets one unused for 7 days)
   };
 
@@ -619,7 +619,7 @@
     ];
     banner = null;                                # text before a login
     authorizedKeysFiles = [ ];                    # more key files (in a folder only root can write to)
-    authorizedKeysInHomedir = true;               # ~/.ssh/authorized_keys too (/data/adb/nixup/home/.ssh)
+    authorizedKeysInHomedir = true;               # ~/.ssh/authorized_keys too (/data/adb/arcanix/home/.ssh)
     authorizedKeysCommand = "none";               # a program that gives keys: not on the phone yet
     authorizedKeysCommandUser = "nobody";
     moduliFile = "${pkgs.openssh}/etc/ssh/moduli";   # Diffie-Hellman groups
@@ -631,7 +631,7 @@
       X11Forwarding = false;
       UseDns = false;                             # look up clients' names
       StrictModes = true;                         # refuse key files others can write to
-      LogLevel = "INFO";                          # its log: /data/adb/nixup/units/sshd/log
+      LogLevel = "INFO";                          # its log: /data/adb/arcanix/units/sshd/log
       GatewayPorts = "no";
       PrintMotd = false;
       # UsePAM: on by itself with password logins (pam_unix, the view's /etc/shadow)
@@ -649,16 +649,16 @@
   # Who may log in over SSH, as on NixOS: root, with these public keys.
   users.users.root.openssh.authorizedKeys = {
     keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleOnlyPutYourOwnKeyHere neo@laptop" ];   # public keys (an example)
-    keyFiles = [ ];                               # ./laptop.pub, or "/data/adb/nixup/secrets/ssh_keys" on the phone
+    keyFiles = [ ];                               # ./laptop.pub, or "/data/adb/arcanix/secrets/ssh_keys" on the phone
   };
 
   # A user that logs in over SSH, as NixOS's users.users (an example): an Android app's own uid makes a user that
-  # shares that app's files, storage access and su grant. Nixup's own app needs no other app: su works as Nixup's.
+  # shares that app's files, storage access and su grant. Arcanix's own app needs no other app: su works as Arcanix's.
   users.users.niobe = {
     isNormalUser = true;                          # a user that logs in
-    androidApp = "dev.nixup.manager";            # the uid of this app, looked up at each build (or uid = 10355;)
+    androidApp = "dev.arcanix.manager";            # the uid of this app, looked up at each build (or uid = 10355;)
     description = "Niobe";                        # full name
-    home = "/home/niobe";                         # its home: Nixup's own, there from the phone's start on
+    home = "/home/niobe";                         # its home: Arcanix's own, there from the phone's start on
     createHome = true;                            # make the home, owned by it
     group = "niobe";                              # its own group (made with its uid)
     extraGroups = [ "inet" "everybody" "external_storage" ];   # network, shared storage (users.groups has Android's)
@@ -682,7 +682,7 @@
   terminal.colors = { };                          # like { background = "#000000"; foreground = "#FFFFFF"; cursor = "#FFFFFF"; color1 = "#CC0000"; }
 
   # Your own services, as NixOS's systemd.services. Example: the Download folder as a web page for
-  # your tailnet. Bound to 127.0.0.1, Wi-Fi cannot reach it, but Nixup's Tailscale passes it on:
+  # your tailnet. Bound to 127.0.0.1, Wi-Fi cannot reach it, but Arcanix's Tailscale passes it on:
   # http://<the phone's tailnet name>:8080 (like logos-1).
   systemd.services.web-share = {
     enable = false;                               # true: run it
@@ -696,7 +696,7 @@
     postStart = "echo 'web-share: port 8080'";    # commands once started
     restartTriggers = [ ];                        # values whose change restarts it
     unitConfig.RequiresMountsFor = [ "/storage/emulated/0/Download" ];   # storage it needs: it starts once that is mounted
-    notifications = true;                         # Nixup's own: tell when it stops by itself, fails, or runs again
+    notifications = true;                         # Arcanix's own: tell when it stops by itself, fails, or runs again
     serviceConfig = {
       Type = "simple";                            # keeps running ("oneshot": runs once)
       ExecStart = "${pkgs.darkhttpd}/bin/darkhttpd $SHARE --addr 127.0.0.1 --port 8080";   # what it runs (or script)
@@ -741,15 +741,15 @@
       DynamicUser = true;                         # its own user (uid 400–999: Android lets it on the network)
       SupplementaryGroups = [ "media_rw" ];       # and into the shared storage (/storage, /sdcard), in its view
       StateDirectory = "notes";                   # /var/lib/notes, its user's ("CacheDirectory", "LogsDirectory" alike)
-      LoadCredential = "token:/data/adb/nixup/secrets/notes-token";   # a file only it may read: $CREDENTIALS_DIRECTORY/token
-      EnvironmentFile = "-/data/adb/nixup/secrets/notes.env";        # variables from a file ("-": it may be missing)
+      LoadCredential = "token:/data/adb/arcanix/secrets/notes-token";   # a file only it may read: $CREDENTIALS_DIRECTORY/token
+      EnvironmentFile = "-/data/adb/arcanix/secrets/notes.env";        # variables from a file ("-": it may be missing)
       ExecStart = "${pkgs.python3}/bin/python3 -m http.server 8081 --bind 127.0.0.1 --directory /var/lib/notes";
       UMask = "0027";                             # its files' mode
       LimitNOFILE = 4096;                         # its limits (Limit*)
       PrivateTmp = false;                         # true: a /tmp of its own (the others share one, as on NixOS)
       ProtectSystem = "strict";                   # what only hardens it on NixOS: taken, and nothing done
     };
-    unitConfig.ConditionPathExists = "/data/adb/nixup/secrets/notes-token";   # starts only when this is there
+    unitConfig.ConditionPathExists = "/data/adb/arcanix/secrets/notes-token";   # starts only when this is there
   };
   # A socket the phone opens for a service, which takes it as systemd hands it over (LISTEN_FDS), as on NixOS:
   #   systemd.sockets.foo = { wantedBy = [ "sockets.target" ]; listenStreams = [ "127.0.0.1:8082" ]; };
@@ -762,7 +762,7 @@
     script = "cp -r /var/lib/notes /storage/emulated/0/Documents/";
   };
 
-  # NixOS's own service modules, from nixpkgs, as they are: the ones Nixup has tried (nix/nixos.nix lists them) with
+  # NixOS's own service modules, from nixpkgs, as they are: the ones Arcanix has tried (nix/nixos.nix lists them) with
   # all their NixOS options. Each runs as its own user; one that needs the phone's shared storage (a music folder)
   # gets it with systemd.services.<name>.serviceConfig.SupplementaryGroups = [ "media_rw" ]. The small files a module
   # makes (its settings) the phone builds itself.
@@ -792,7 +792,7 @@
   #     };
   #   };
 
-  environment.etc = { };                          # files in Nixup's /etc, like { "foo/foo.conf".text = "a = 1"; }
+  environment.etc = { };                          # files in Arcanix's /etc, like { "foo/foo.conf".text = "a = 1"; }
   environment.variables = { };                    # variables of every shell session, like { EDITOR = "nano"; }
   environment.shellAliases = { };                 # aliases of every shell, like { ll = "ls -l"; } (with Nix packages, as on NixOS)
   # Programs, as NixOS's programs.<name> (nixpkgs' own modules, with Nix packages; nix/programs.nix lists them):
@@ -803,21 +803,21 @@
   # environment.defaultPackages = with pkgs; [ rsync ];   # more packages every Nix shell has (NixOS's: perl rsync strace)
   # environment.usrbinenv = null;                 # null: no /usr/bin/env (not set: coreutils' env, for scripts that start with #!/usr/bin/env)
   systemd.tmpfiles.rules = [ ];                   # folders the services need, like [ "d /var/lib/foo 0750 foo foo -" ]
-  networking.hosts = { };                         # names in Nixup's /etc/hosts, like { "192.168.1.10" = [ "nas" ]; }
-  networking.nameservers = [ ];                   # DNS servers of Nixup's services ([ ]: the network's), like [ "9.9.9.9" ]
-  networking.hostFiles = [ ];                     # more files of names in Nixup's /etc/hosts, like [ "${pkgs.stevenblack-blocklist}/hosts" ]
+  networking.hosts = { };                         # names in Arcanix's /etc/hosts, like { "192.168.1.10" = [ "nas" ]; }
+  networking.nameservers = [ ];                   # DNS servers of Arcanix's services ([ ]: the network's), like [ "9.9.9.9" ]
+  networking.hostFiles = [ ];                     # more files of names in Arcanix's /etc/hosts, like [ "${pkgs.stevenblack-blocklist}/hosts" ]
   networking.stevenblack = {
-    enable = false;                               # StevenBlack's blocklist of ad and tracker names in Nixup's /etc/hosts (its services and shells; not Android's apps)
+    enable = false;                               # StevenBlack's blocklist of ad and tracker names in Arcanix's /etc/hosts (its services and shells; not Android's apps)
     block = [ ];                                  # more lists: "fakenews" "gambling" "porn" "social"
     whitelist = [ ];                              # names left unblocked, like [ "s.click.aliexpress.com" ]
   };
   networking.proxy.default = null;                # the proxy of shells and Nix's downloads, like "http://127.0.0.1:3128"
   networking.proxy.noProxy = null;                # names that go without it, like "127.0.0.1,localhost,.home.arpa"
 
-  environment.systemPackages = with pkgs; [ ];    # Nix packages for root's shell (the app's terminal, ssh, su -c nixup-shell), like htop rsync
+  environment.systemPackages = with pkgs; [ ];    # Nix packages for root's shell (the app's terminal, ssh, su -c arcanix-shell), like htop rsync
 
   # Nix itself in the shells, as NixOS's nix.*: nix shell nixpkgs#htop, nix-shell -p htop, nix-env -iA nixpkgs.htop.
-  nix.enable = true;                              # Nix's commands in the terminal, ssh and nixup-shell (false: none)
+  nix.enable = true;                              # Nix's commands in the terminal, ssh and arcanix-shell (false: none)
   nix.gc.automatic = false;                       # true: remove what nothing uses, at 03:15 (nix.gc.dates)
 
   nixpkgs.config = { };                           # nixpkgs settings, like { allowUnfree = true; }
@@ -827,14 +827,14 @@
   system.autoUpgrade.enable = false;              # true: builds again by itself at dates ("04:40"), on Wi-Fi, as NixOS's
   nix.distributedBuilds = false;                  # true: nix.buildMachines build what cache.nixos.org has not got, over ssh
 
-  # Scripts, as NixOS's: each build and each start of the phone runs system.activationScripts as root (in Nixup's view,
+  # Scripts, as NixOS's: each build and each start of the phone runs system.activationScripts as root (in Arcanix's view,
   # before the services start); system.preSwitchChecks run before a build changes anything (one that fails stops it);
   # each normal user runs system.userActivationScripts. Examples (each would run on the phone, so they are comments):
   #   system.activationScripts.stay-awake = {
   #     text = "settings put global stay_on_while_plugged_in 3";   # what it does (bash): idempotent and fast
   #     deps = [ "users" ];                                        # the scripts it runs after (NixOS's names too)
   #     supportsDryActivation = false;                             # true: a dry run runs it too (NIXOS_ACTION=dry-activate)
-  #     undo = "settings put global stay_on_while_plugged_in 0";   # Nixup's own: puts it back when it leaves the config, or Nixup goes
+  #     undo = "settings put global stay_on_while_plugged_in 0";   # Arcanix's own: puts it back when it leaves the config, or Arcanix goes
   #   };
   #   system.preSwitchChecks.battery = ''[ "$(cat /sys/class/power_supply/battery/capacity)" -ge 20 ]'';   # $1: the profile, $2: switch or dry-activate
   #   system.userActivationScripts.notes = "mkdir -p ~/notes";   # as each normal user, when it changes and at each start
@@ -843,14 +843,14 @@
   system.userActivationScripts = { };             # scripts each normal user runs
 
   # The system's version and where it was built from, as on NixOS: the app's Generations shows each one's label and
-  # the config's commit, nixup-version tells them, and /etc/os-release has them (nix/version.nix).
+  # the config's commit, arcanix-version tells them, and /etc/os-release has them (nix/version.nix).
   system.stateVersion = "26.05";                  # the release of your first build: leave it there (NixOS's modules keep its defaults)
   system.nixos.tags = [ ];                        # words before the version in each generation's label, like [ "travel" ]
   system.configurationRevision = null;            # the config's git commit; in a flake: self.rev or self.dirtyRev or null
   system.copySystemConfiguration = false;         # true: each generation keeps a copy of this configuration.nix (not with a flake)
 
   # Other versions of this config, built with it: switch with ⋮ → Specialisations (no new build),
-  # or build.sh / nixup-rebuild --specialisation work. The phone keeps the one picked, also after
+  # or build.sh / arcanix-rebuild --specialisation work. The phone keeps the one picked, also after
   # a restart, until a build picks another (or none: this config itself).
   specialisation = {
     # work.configuration = {                      # this config, with these lines over it

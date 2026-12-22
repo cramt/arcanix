@@ -20,7 +20,7 @@
             android:layout_height="?android:attr/actionBarSize"
             android:logo="@drawable/ic_logo_bar"
             android:title="@string/app_name"
-            android:titleTextAppearance="@style/TextAppearance.Nixup.AppTitle" />
+            android:titleTextAppearance="@style/TextAppearance.Arcanix.AppTitle" />
 
         <ProgressBar
             android:id="@+id/busy"
@@ -50,7 +50,7 @@
 
             <!-- The config: where it is, and another picked. -->
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -65,11 +65,11 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/config"
-                        android:textAppearance="@style/TextAppearance.Nixup.Overline" />
+                        android:textAppearance="@style/TextAppearance.Arcanix.Overline" />
 
                     <Button
                         android:id="@+id/open_folder"
-                        style="@style/Widget.Nixup.Button.Plain"
+                        style="@style/Widget.Arcanix.Button.Plain"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="-12dp"
@@ -83,7 +83,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/source_none"
-                    android:textAppearance="@style/TextAppearance.Nixup.Title"
+                    android:textAppearance="@style/TextAppearance.Arcanix.Title"
                     android:textIsSelectable="true" />
 
                 <!-- A config from a git repository: its clone, and what it does with it. -->
@@ -99,7 +99,7 @@
                         android:id="@+id/git_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Nixup.Secondary"
+                        android:textAppearance="@style/TextAppearance.Arcanix.Secondary"
                         android:textIsSelectable="true" />
 
                     <LinearLayout
@@ -110,21 +110,21 @@
 
                         <Button
                             android:id="@+id/git_pull"
-                            style="@style/Widget.Nixup.Button.Plain"
+                            style="@style/Widget.Arcanix.Button.Plain"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/git_pull" />
 
                         <Button
                             android:id="@+id/git_pull_build"
-                            style="@style/Widget.Nixup.Button.Plain"
+                            style="@style/Widget.Arcanix.Button.Plain"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/git_pull_build" />
 
                         <Button
                             android:id="@+id/git_reclone"
-                            style="@style/Widget.Nixup.Button.Plain"
+                            style="@style/Widget.Arcanix.Button.Plain"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/git_reclone" />
@@ -139,7 +139,7 @@
 
                     <Button
                         android:id="@+id/pick_file"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -148,7 +148,7 @@
 
                     <Button
                         android:id="@+id/new_config"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -158,7 +158,7 @@
 
                     <Button
                         android:id="@+id/git_source"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -168,7 +168,7 @@
 
                     <Button
                         android:id="@+id/type_source"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -180,7 +180,7 @@
 
             <!-- The last build, and building again. -->
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp">
@@ -196,11 +196,11 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/last_build_label"
-                        android:textAppearance="@style/TextAppearance.Nixup.Overline" />
+                        android:textAppearance="@style/TextAppearance.Arcanix.Overline" />
 
                     <Button
                         android:id="@+id/generations"
-                        style="@style/Widget.Nixup.Button.Plain"
+                        style="@style/Widget.Arcanix.Button.Plain"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="-12dp"
@@ -213,14 +213,14 @@
                     android:id="@+id/last_build"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Nixup.Large" />
+                    android:textAppearance="@style/TextAppearance.Arcanix.Large" />
 
                 <TextView
                     android:id="@+id/last_build_details"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textAppearance="@style/TextAppearance.Nixup.Secondary"
+                    android:textAppearance="@style/TextAppearance.Arcanix.Secondary"
                     android:textIsSelectable="true"
                     android:visibility="gone" />
 
@@ -232,7 +232,7 @@
 
                     <Button
                         android:id="@+id/build"
-                        style="@style/Widget.Nixup.Button"
+                        style="@style/Widget.Arcanix.Button"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -240,7 +240,7 @@
 
                     <Button
                         android:id="@+id/dry_run"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -249,7 +249,7 @@
 
                     <Button
                         android:id="@+id/upgrade"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -269,7 +269,7 @@
 
                 <TextView
                     android:id="@+id/output"
-                    style="@style/Widget.Nixup.Console"
+                    style="@style/Widget.Arcanix.Console"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@null"
@@ -288,7 +288,7 @@
             android:visibility="gone">
 
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -296,7 +296,7 @@
                     android:id="@+id/updates_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Nixup.Secondary" />
+                    android:textAppearance="@style/TextAppearance.Arcanix.Secondary" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -306,7 +306,7 @@
 
                     <Button
                         android:id="@+id/check_updates"
-                        style="@style/Widget.Nixup.Button"
+                        style="@style/Widget.Arcanix.Button"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -314,7 +314,7 @@
 
                     <Button
                         android:id="@+id/update_all"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -323,9 +323,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- A newer Nixup, when there is one (the module's update.json). -->
+            <!-- A newer Arcanix, when there is one (the module's update.json). -->
             <LinearLayout
-                android:id="@+id/nixup_update"
+                android:id="@+id/arcanix_update"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -343,25 +343,25 @@
                     android:src="@drawable/ic_logo" />
 
                 <TextView
-                    android:id="@+id/nixup_update_text"
+                    android:id="@+id/arcanix_update_text"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textAppearance="@style/TextAppearance.Nixup.Title"
+                    android:textAppearance="@style/TextAppearance.Arcanix.Title"
                     android:textColor="@color/on_flame_container" />
 
                 <Button
-                    android:id="@+id/nixup_update_install"
-                    style="@style/Widget.Nixup.Button"
+                    android:id="@+id/arcanix_update_install"
+                    style="@style/Widget.Arcanix.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="@string/nixup_install" />
+                    android:text="@string/arcanix_install" />
             </LinearLayout>
 
             <SearchView
                 android:id="@+id/updates_search"
-                style="@style/Widget.Nixup.Search"
+                style="@style/Widget.Arcanix.Search"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -388,7 +388,7 @@
 
                     <TextView
                         android:id="@+id/updates_output"
-                        style="@style/Widget.Nixup.Console"
+                        style="@style/Widget.Arcanix.Console"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -407,7 +407,7 @@
             android:visibility="gone">
 
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -415,7 +415,7 @@
                     android:id="@+id/backups_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Nixup.Secondary"
+                    android:textAppearance="@style/TextAppearance.Arcanix.Secondary"
                     android:textIsSelectable="true" />
 
                 <LinearLayout
@@ -426,7 +426,7 @@
 
                     <Button
                         android:id="@+id/backup_all"
-                        style="@style/Widget.Nixup.Button"
+                        style="@style/Widget.Arcanix.Button"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -434,7 +434,7 @@
 
                     <Button
                         android:id="@+id/backup_pick"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -443,7 +443,7 @@
 
                     <Button
                         android:id="@+id/backups_refresh"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -454,7 +454,7 @@
 
             <SearchView
                 android:id="@+id/backups_search"
-                style="@style/Widget.Nixup.Search"
+                style="@style/Widget.Arcanix.Search"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -481,7 +481,7 @@
 
                     <TextView
                         android:id="@+id/backups_output"
-                        style="@style/Widget.Nixup.Console"
+                        style="@style/Widget.Arcanix.Console"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -500,7 +500,7 @@
             android:visibility="gone">
 
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -509,11 +509,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/services_note"
-                    android:textAppearance="@style/TextAppearance.Nixup.Secondary" />
+                    android:textAppearance="@style/TextAppearance.Arcanix.Secondary" />
 
                 <Button
                     android:id="@+id/services_refresh"
-                    style="@style/Widget.Nixup.Button.Tonal"
+                    style="@style/Widget.Arcanix.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
@@ -523,7 +523,7 @@
 
             <SearchView
                 android:id="@+id/services_search"
-                style="@style/Widget.Nixup.Search"
+                style="@style/Widget.Arcanix.Search"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -550,7 +550,7 @@
 
                     <TextView
                         android:id="@+id/services_output"
-                        style="@style/Widget.Nixup.Console"
+                        style="@style/Widget.Arcanix.Console"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
@@ -569,7 +569,7 @@
             android:visibility="gone">
 
             <LinearLayout
-                style="@style/Widget.Nixup.Card"
+                style="@style/Widget.Arcanix.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -593,7 +593,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:textAppearance="@style/TextAppearance.Nixup.Body" />
+                        android:textAppearance="@style/TextAppearance.Arcanix.Body" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -604,7 +604,7 @@
 
                     <Button
                         android:id="@+id/logs_refresh"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -612,7 +612,7 @@
 
                     <Button
                         android:id="@+id/logs_files"
-                        style="@style/Widget.Nixup.Button.Tonal"
+                        style="@style/Widget.Arcanix.Button.Tonal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
@@ -623,7 +623,7 @@
 
             <SearchView
                 android:id="@+id/logs_search"
-                style="@style/Widget.Nixup.Search"
+                style="@style/Widget.Arcanix.Search"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

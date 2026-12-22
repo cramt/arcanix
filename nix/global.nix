@@ -78,7 +78,7 @@ in
       example = lib.literalExpression "with pkgs; [ htop rsync ]";
       description = ''
         Nix packages (from nixpkgs) for the phone, as NixOS's environment.systemPackages: each build
-        fetches them from cache.nixos.org into Nixup's store, for the phone's own commands to use.
+        fetches them from cache.nixos.org into Arcanix's store, for the phone's own commands to use.
       '';
     };
 

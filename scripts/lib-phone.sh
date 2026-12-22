@@ -1,4 +1,4 @@
-# The phone nixup-rebuild and nixup-config work on (loaded by them, not run): through adb, over USB or the network, or
+# The phone arcanix-rebuild and arcanix-config work on (loaded by them, not run): through adb, over USB or the network, or
 # through ssh. The script that loads it has die and say.
 #
 #   phone_pick <target>       target: adb (the phones adb sees are listed and one is asked for; with none, one is
@@ -11,7 +11,7 @@
 #   phone_send <file> <path>  a file from here into a file on the phone that root alone can read
 # Asked on the terminal (/dev/tty); with none, the only phone adb sees is taken, and several stop it.
 
-phone_state="${XDG_CONFIG_HOME:-$HOME/.config}/nixup"
+phone_state="${XDG_CONFIG_HOME:-$HOME/.config}/arcanix"
 
 # A word for the phone's shell, quoted.
 phone_quote() { local s=${1//\'/\'\\\'\'}; printf "'%s'" "$s"; }
@@ -24,7 +24,7 @@ phone_ask() {
   printf '%s\n' "${answer:-${2:-}}"
 }
 
-# Connects the phone at host[:port] (5555 when no port is given: Nixup's android.adb.port, often) with adb connect,
+# Connects the phone at host[:port] (5555 when no port is given: Arcanix's android.adb.port, often) with adb connect,
 # pairing first when the phone asks for it (Android's Wireless debugging); kept for the next time.
 phone_connect() {
   local addr=$1 out pair code
@@ -93,7 +93,7 @@ phone_pick() {
           say "Type a number from 1 to $n."
         done
         if ((reply == n)); then
-          say "The phone's address: Nixup's adb port (android.adb.port, often 5555), or Developer options → Wireless debugging."
+          say "The phone's address: Arcanix's adb port (android.adb.port, often 5555), or Developer options → Wireless debugging."
           reply="$(phone_ask "Address (host or ip, with :port)${last:+ [$last]}: " "$last")"
           [[ -n $reply ]] || die "no address given"
           phone_connect "$reply"

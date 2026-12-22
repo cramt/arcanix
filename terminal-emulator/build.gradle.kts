@@ -17,7 +17,7 @@ android {
                 cFlags += listOf("-std=c11", "-Wall", "-Wextra", "-Os", "-fno-stack-protector", "-Wl,--gc-sections")
             }
         }
-        // Nixup runs on 64-bit ARM phones.
+        // Arcanix runs on 64-bit ARM phones.
         ndk {
             abiFilters += "arm64-v8a"
         }

@@ -1,12 +1,12 @@
-# The users of Nixup's view of the phone, as NixOS's users.users and users.groups: root, and users that log in over
+# The users of Arcanix's view of the phone, as NixOS's users.users and users.groups: root, and users that log in over
 # SSH (services.openssh) with a shell of their own. They live in the view's /etc/passwd and /etc/group (written by the
 # engine, Etc.kt), not in Android: a user is a Linux uid there, so an Android app's own uid makes a user that shares
 # the app's files, its storage access and its su grant. androidApp names the app and the engine looks its uid up on
-# the phone at each build (an app installed again gets another one): "dev.nixup.manager" makes a user of Nixup's own
-# app, which root solutions let use su once Nixup may, so the user needs no other app.
+# the phone at each build (an app installed again gets another one): "dev.arcanix.manager" makes a user of Arcanix's own
+# app, which root solutions let use su once Arcanix may, so the user needs no other app.
 #
 # A normal user's home is /home/<name>, as on NixOS: in the view (where its sessions and the services run) /home is
-# Nixup's own /data/adb/nixup/users, there from the start of the phone on, before it is first unlocked (an app's
+# Arcanix's own /data/adb/arcanix/users, there from the start of the phone on, before it is first unlocked (an app's
 # own folders are locked until then).
 #
 # A user without uid or androidApp (a service's user: isSystemUser, as NixOS's service modules make them, or a unit's
@@ -73,13 +73,13 @@ let
       androidApp = mkOption {
         type = types.nullOr types.str;
         default = null;
-        example = "dev.nixup.manager";
-        # Nixup's app from when it was called Seraph, which the install replaced with this one.
-        apply = app: if app == "dev.seraph.manager" then "dev.nixup.manager" else app;
+        example = "dev.arcanix.manager";
+        # Nixup's app (Arcanix is a fork of Nixup), which the install replaced with this one.
+        apply = app: if app == "dev.nixup.manager" then "dev.arcanix.manager" else app;
         description = ''
           The Android app whose own uid the user has, looked up on the phone at each build, in place of uid (which
-          changes when the app is installed again). "dev.nixup.manager" is Nixup's own app: the user may use su as
-          Nixup may, and needs no other app.
+          changes when the app is installed again). "dev.arcanix.manager" is Arcanix's own app: the user may use su as
+          Arcanix may, and needs no other app.
         '';
       };
       isNormalUser = mkOption {
@@ -111,13 +111,13 @@ let
       };
       home = mkOption {
         type = types.str;
-        default = if name == "root" then "/data/adb/nixup/home"
+        default = if name == "root" then "/data/adb/arcanix/home"
           else if config.isNormalUser then "${topConfig.users.defaultUserHome}/${name}" else "/var/empty";
-        defaultText = lib.literalExpression ''"''${users.defaultUserHome}/''${name}" for a normal user, "/var/empty" else (root's: /data/adb/nixup/home)'';
+        defaultText = lib.literalExpression ''"''${users.defaultUserHome}/''${name}" for a normal user, "/var/empty" else (root's: /data/adb/arcanix/home)'';
         example = "/data/data/com.termux/files/home";
         description = ''
-          The user's home folder: a normal user's is /home/<name>, Nixup's own (/data/adb/nixup/users/<name>), there
-          from the start of the phone on (root's: /data/adb/nixup/home).
+          The user's home folder: a normal user's is /home/<name>, Arcanix's own (/data/adb/arcanix/users/<name>), there
+          from the start of the phone on (root's: /data/adb/arcanix/home).
         '';
       };
       createHome = mkOption {
@@ -137,8 +137,8 @@ let
         example = lib.literalExpression "pkgs.bashInteractive";
         description = ''
           The user's shell, as on NixOS: a package (its shellPath, or bin/<name>; zsh, fish and xonsh need their
-          programs.<shell>.enable, which writes the files they read) or a full path. null: Nixup's login
-          (/etc/nixup/login), which starts users.defaultUserShell, for root, a normal user and one with useDefaultShell,
+          programs.<shell>.enable, which writes the files they read) or a full path. null: Arcanix's login
+          (/etc/arcanix/login), which starts users.defaultUserShell, for root, a normal user and one with useDefaultShell,
           and none (/system/bin/false) for any other (a service's), which logs in nowhere.
         '';
       };
@@ -271,7 +271,7 @@ let
           keyFiles = mkOption {
             type = types.listOf (types.either types.path types.str);
             default = [ ];
-            example = lib.literalExpression ''[ ./laptop.pub "/data/adb/nixup/secrets/ssh_keys" ]'';
+            example = lib.literalExpression ''[ ./laptop.pub "/data/adb/arcanix/secrets/ssh_keys" ]'';
             description = ''
               Files of public keys that may log in as this user: a file from the config's folder (read when the config
               is built, as on NixOS), or, as a string, the full path of one on the phone (read there when sshd starts).
@@ -347,11 +347,11 @@ let
   # A shell's program: a package's (its shellPath, or bin/<name>), or a full path, as NixOS's utils.toShellPath has it.
   shellPath = shell: if builtins.isString shell then shell
     else "${shell}${shell.passthru.shellPath or "/bin/${shell.meta.mainProgram or (lib.getName shell)}"}";
-  # Its shell: one it names, Nixup's login (root's, a normal user's: it starts users.defaultUserShell), or none, as
+  # Its shell: one it names, Arcanix's login (root's, a normal user's: it starts users.defaultUserShell), or none, as
   # NixOS gives a service's user.
   shellOf = user:
     if user.shell != null then shellPath user.shell
-    else if user.name == "root" || user.isNormalUser || user.useDefaultShell then "/etc/nixup/login"
+    else if user.name == "root" || user.isNormalUser || user.useDefaultShell then "/etc/arcanix/login"
     else "/system/bin/false";
   passwdLine = user: lib.concatStringsSep ":" [
     user.name "x" (uidText user) (toString (gidOf user.group)) user.description user.home (shellOf user)
@@ -421,7 +421,7 @@ in
     defaultUserHome = mkOption {
       type = types.str;
       default = "/home";
-      description = "Where normal users' homes are, as on NixOS: /home is Nixup's own folder in the view (/data/adb/nixup/users).";
+      description = "Where normal users' homes are, as on NixOS: /home is Arcanix's own folder in the view (/data/adb/arcanix/users).";
     };
     manageLingering = mkOption {
       type = types.bool;
@@ -434,7 +434,7 @@ in
       example = lib.literalExpression "pkgs.zsh";
       description = ''
         The shell of root, the normal users and those with useDefaultShell, when users.users.<name>.shell is not set,
-        as on NixOS: a package or a full path, which Nixup's login (/etc/nixup/login) starts (programs.bash makes it
+        as on NixOS: a package or a full path, which Arcanix's login (/etc/arcanix/login) starts (programs.bash makes it
         bash, as on NixOS). null: bash with Nix packages, else Android's sh.
       '';
     };
@@ -495,7 +495,7 @@ in
       # number.
       homes = map (user: { path = user.home; uid = uidText user; gid = toString (gidOf user.group); mode = user.homeMode; })
         (lib.filter (user: user.createHome && hasUid user) userList);
-      # The shell Nixup's login starts (users.defaultUserShell), as its program; null: the profile's (nix/build.nix).
+      # The shell Arcanix's login starts (users.defaultUserShell), as its program; null: the profile's (nix/build.nix).
       defaultShell = if config.users.defaultUserShell == null then null else shellPath config.users.defaultUserShell;
       # The users of apps, which must be on the phone (or installed by the build).
       apps = map (user: { inherit (user) name; app = user.androidApp; }) (lib.filter (user: user.androidApp != null) userList);
@@ -532,7 +532,7 @@ in
     assertions = [
       {
         assertion = missingUid == [ ];
-        message = "users.users: ${lib.concatStringsSep ", " missingUid} needs a uid, or androidApp (an Android app's own uid: \"dev.nixup.manager\", Nixup's, may use su as Nixup may), or isSystemUser or isNormalUser (the phone gives it one).";
+        message = "users.users: ${lib.concatStringsSep ", " missingUid} needs a uid, or androidApp (an Android app's own uid: \"dev.arcanix.manager\", Arcanix's, may use su as Arcanix may), or isSystemUser or isNormalUser (the phone gives it one).";
       }
       {
         assertion = bothUids == [ ];

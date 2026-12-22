@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.nixup.manager"
+    namespace = "dev.arcanix.manager"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.nixup.manager"
+        applicationId = "dev.arcanix.manager"
         minSdk = 30
         targetSdk = 36
         versionCode = 18

@@ -1,8 +1,20 @@
 # Changelog
 
-What changed in each release of Nixup. The newest comes first. While a release is being made its
+What changed in each release of Arcanix (and, up to 0.1.16, of Nixup, which it is a fork of). The newest comes first. While a release is being made its
 changes are under "Unreleased": the release build (scripts/build-magisk-release.sh) names that
 section after the version, and its text is what the Magisk app shows as the update's changelog.
+
+## Unreleased
+
+- Nixup is now Arcanix, a hard fork of [by-architect/Nixup](https://github.com/by-architect/Nixup): the app
+  (`dev.arcanix.manager`), the Magisk module (`arcanix`), its data (`/data/adb/arcanix`), its commands
+  (`arcanix-rebuild`, `arcanix-shell`, ...), the flake (`github:cramt/arcanix`, `arcanixConfigurations`,
+  `lib.arcanixSystem`) and the docs (https://cramt.github.io/arcanix). Installing it takes a Nixup install over, as
+  Nixup took Seraph's: its data moves (with a link left at `/data/adb/nixup`, so configs that name files there keep
+  working), Nixup's module goes without its uninstall script running, and its app is removed: allow the Arcanix app
+  root when it asks. A flake made for Nixup (`nixup.lib.nixupSystem`, `nixupConfigurations`) and
+  `androidApp = "dev.nixup.manager"` build as they are.
+- A Seraph install is no longer taken over: install Nixup over it first.
 
 ## 0.1.16 (2026-11-20)
 
