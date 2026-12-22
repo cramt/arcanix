@@ -1,4 +1,4 @@
-/* Nixup website: one quiet palette, light and dark from the system setting. */
+/* Arcanix website: one quiet palette, light and dark from the system setting. */
 
 :root {
   --bg: #ffffff;
@@ -326,7 +326,7 @@ th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: upp
 .terms dd { margin: 0; color: var(--muted); font-size: 15px; }
 @media (max-width: 600px) { .terms div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 
-/* Docs: the parts of Nixup, side by side (one under the other on a small screen) */
+/* Docs: the parts of Arcanix, side by side (one under the other on a small screen) */
 
 .parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 8px 0 1.5em; }
 .parts > div { position: relative; border: 1px solid var(--border-strong); border-radius: 8px; padding: 14px 14px 12px; background: var(--bg); font-size: 14px; }
