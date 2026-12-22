@@ -298,29 +298,13 @@
                     android:layout_height="wrap_content"
                     android:textAppearance="@style/TextAppearance.Arcanix.Secondary" />
 
-                <LinearLayout
+                <Button
+                    android:id="@+id/check_updates"
+                    style="@style/Widget.Arcanix.Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/check_updates"
-                        style="@style/Widget.Arcanix.Button"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/check_updates" />
-
-                    <Button
-                        android:id="@+id/update_all"
-                        style="@style/Widget.Arcanix.Button.Tonal"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/update_all" />
-                </LinearLayout>
+                    android:text="@string/check_updates" />
             </LinearLayout>
 
             <!-- A newer Arcanix, when there is one (the module's update.json). -->
@@ -359,14 +343,6 @@
                     android:text="@string/arcanix_install" />
             </LinearLayout>
 
-            <SearchView
-                android:id="@+id/updates_search"
-                style="@style/Widget.Arcanix.Search"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:queryHint="@string/search_updates" />
-
             <ScrollView
                 android:id="@+id/updates_scroll"
                 android:layout_width="match_parent"
@@ -379,12 +355,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingBottom="12dp">
-
-                    <LinearLayout
-                        android:id="@+id/updates_list"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/updates_output"

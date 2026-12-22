@@ -3,26 +3,19 @@
 # phone applies (see build.nix).
 #
 # nixpkgs is nixpkgs' source (a path, or a flake's input), whose packages for the phone are pkgs
-# (see nixpkgs.nix); without it pkgs has the repositories' apps only, which is all a config that
-# uses no Nix package needs, and all config.system.build.repos ever needs.
-#
-# reposDir holds, for each repository the phone has an index of, <name>/tree.json: the tree of
-# its package names, seen by the configuration as pkgs.<name>.
+# (see nixpkgs.nix); without it pkgs is empty, which is all a config that uses no Nix package
+# needs, and all config.system.build.needsNixpkgs ever needs.
 #
 # Its modules are of the class "arcanix", as NixOS's are "nixos": a module that says it is another
 # class's (_class = "nixos";) is refused by name, before any of its options are looked at. As on
 # NixOS, modulesPath is nixpkgs' nixos/modules (see nix/nixos.nix): a configuration.nix's first
 # look, which has no nixpkgs yet, stops at it with a word the build knows, and fetches nixpkgs.
-{ lib, modules, nixpkgs ? null, reposDir ? "", specialArgs ? { } }:
+{ lib, modules, nixpkgs ? null, specialArgs ? { } }:
 let
-  hasTree = name: type: type == "directory" && builtins.pathExists "${reposDir}/${name}/tree.json";
-  repoTrees =
-    if reposDir == "" || !builtins.pathExists reposDir then { }
-    else lib.mapAttrs (name: _: lib.importJSON "${reposDir}/${name}/tree.json") (lib.filterAttrs hasTree (builtins.readDir reposDir));
   args = {
     # noUserModules: Arcanix's options without the config's modules, as NixOS's, for a specialisation of its own lines
     # alone (nix/specialisation.nix).
-    _arcanix = { inherit nixpkgs repoTrees noUserModules; };
+    _arcanix = { inherit nixpkgs noUserModules; };
     modulesPath =
       if nixpkgs == null then throw "modulesPath is nixpkgs' NixOS modules, which this build fetches first [arcanix:needs-nixpkgs]"
       else (nixpkgs.outPath or nixpkgs) + "/nixos/modules";

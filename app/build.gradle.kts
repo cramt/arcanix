@@ -31,14 +31,10 @@ android {
 dependencies {
     // The terminal: Termux's emulator and view.
     implementation(project(":terminal-view"))
-    // Google Play, as Aurora Store reaches it (GPL-3.0): the engine downloads android.packages.playstore with it.
-    implementation("com.auroraoss:gplayapi:4.0.0")
-    // Its calls are suspend functions; the engine waits for them (runBlocking).
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-
     // CalDAV/CardDAV (services.caldav), as DAVx⁵ syncs: its synctools (iCalendar and vCard to Android's calendar,
-    // contacts and tasks, and back) and dav4jvm (WebDAV over Ktor, with OkHttp under it). Ktor 3.5, which dav4jvm
-    // 4.1.0 is built with, takes the OkHttp gplayapi has (5.3; 5.5 needs Android 17's SDK to build).
+    // contacts and tasks, and back) and dav4jvm (WebDAV over Ktor, with OkHttp under it), whose sync code waits on
+    // coroutines.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation(project(":synctools"))
     implementation(project(":dav4jvm"))
     implementation("io.ktor:ktor-client-core:3.5.2")

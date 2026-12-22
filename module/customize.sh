@@ -9,7 +9,7 @@ umask 022
 
 # Arcanix is a fork of Nixup (once Seraph, and Andronix before that). An install of either is taken over,
 # so what it kept goes on: the values to give back (original/), the apps it installed,
-# the generations, the indexes, the secrets and the homes. Its module goes without its
+# the generations, the secrets and the homes. Its module goes without its
 # uninstall script running (that would give every setting back and remove its apps:
 # Arcanix keeps managing them), and so does its app. Before common.sh, which makes Arcanix's
 # own data folder.

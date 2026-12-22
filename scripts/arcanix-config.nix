@@ -1,7 +1,8 @@
 # arcanix-config create's Nix half: what arcanix-config read from a phone (phoneDir, its files: see arcanix-config) as a
 # configuration.nix, the text. The settings go back through Arcanix's own mappings (system.build.settingMappings,
 # nix/system.nix): each option gets the value whose stored form is what the phone has now, so a build of the config
-# changes nothing. Apps by their package names as strings, so it evaluates without the repositories' indexes.
+# changes nothing. The apps installed by hand are listed as comments: Arcanix installs an app only from an APK the
+# config gives (android.packages), which a phone cannot tell.
 { arcanixDir, phoneDir, lib ? import <nixpkgs/lib> }:
 let
   inherit (lib) concatStringsSep concatMapStringsSep filter head optional optionals;
@@ -129,39 +130,11 @@ let
   # Not the config's to install: Arcanix's own app (its module's) and Magisk.
   own = [ "dev.arcanix.manager" "com.topjohnwu.magisk" ];
   apps = removeAttrs userApps own;
-  # Where each was found (repos.txt: "<id>\t<repository>": in the phone's Arcanix indexes, or on F-Droid's or
-  # IzzyOnDroid's site).
-  repoOf = pairs "([^\t]+)\t(.+)" "repos.txt";
-  known = {
-    fdroid = null;
-    izzyondroid = "https://apt.izzysoft.de/fdroid/repo?fingerprint=3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A";
-    guardianproject = "https://guardianproject.info/fdroid/repo?fingerprint=B7C2EEFD8DAC7806AF67DFCD92EB18126BC08312A7F2D6F3862E46013C7A6135";
-  };
-  # The repositories the phone's Arcanix has (its profile's android.repos), when it has a build.
-  phoneProfile = let text = read "arcanix-profile.json"; in if text == "" then { } else builtins.fromJSON text;
-  phoneRepos = lib.mapAttrs (_: repo: repo.url + lib.optionalString ((repo.fingerprint or null) != null && !(lib.hasInfix "fingerprint=" repo.url))
-    "?fingerprint=${repo.fingerprint}") (phoneProfile.android.repos or { });
-  urlOf = repo: if phoneRepos ? ${repo} then phoneRepos.${repo} else known.${repo} or null;
-  found = lib.filterAttrs (id: repo: apps ? ${id} && (repo == "fdroid" || urlOf repo != null)) repoOf;
-  byRepo = lib.groupBy (id: found.${id}) (lib.attrNames found);
-  notFound = filter (id: !(found ? ${id})) (lib.attrNames apps);
-  play = [ "com.android.vending" "com.aurora.store" ];
-  obtainium = [ "dev.imranr.obtainium" "dev.imranr.obtainium.fdroid" ];
-  fromPlay = filter (id: lib.elem apps.${id} play) notFound;
-  fromObtainium = filter (id: lib.elem apps.${id} obtainium) notFound;
-  elsewhere = filter (id: !(lib.elem apps.${id} (play ++ obtainium))) notFound;
-  list = ids: concatMapStringsSep "\n" (id: "    ${str id}") (lib.sort lib.lessThan ids);
-  commented = ids: concatMapStringsSep "\n" (id: "  #   ${str id}${lib.optionalString (apps.${id} != "") "   # installed by ${apps.${id}}"}") (lib.sort lib.lessThan ids);
-  # Apps whose source is not known here, as comments under what to do with them.
-  block = header: ids: optional (ids != [ ]) (concatMapStringsSep "\n" (line: "  # ${line}") header + "\n" + commented ids);
-  appsText = concatStringsSep "\n\n" (
-    lib.mapAttrsToList (repo: _: "  android.repos.${repo}.url = ${str (urlOf repo)};") (removeAttrs byRepo [ "fdroid" ])
-    ++ lib.mapAttrsToList (repo: ids: "  android.packages.${repo} = [\n${list ids}\n  ];") byRepo
-    ++ block [ "From Google Play: android.packages.playstore = [ ... ] installs them, with an account (android.playstore;"
-               "arcanix-play-login gets its token)." ] fromPlay
-    ++ block [ "From Obtainium: each is { id = \"...\"; url = \"its releases' page\"; } in android.packages.obtainium." ] fromObtainium
-    ++ block [ "Not found in F-Droid, IzzyOnDroid or the phone's Arcanix repositories: list each under the"
-               "android.packages.<repository> that has it (android.repos.<name>.url for another repository)." ] elsewhere);
+  # As comments, with what installed each: the config leaves them as they are.
+  appsText = lib.optionalString (apps != { }) (concatStringsSep "\n" ([
+    "  # Left as they are: Arcanix installs an app from an APK in the config, as Nix pins it:"
+    "  # android.packages = [ { id = \"com.example.app\"; apk = pkgs.fetchurl { url = \"…\"; hash = \"…\"; }; } ];"
+  ] ++ map (id: "  #   ${str id}${lib.optionalString (apps.${id} != "") "   # installed by ${apps.${id}}"}") (lib.sort lib.lessThan (lib.attrNames apps))));
   # Apps that came with the phone: removed for the user (debloat), disabled (enabled = false).
   installed = idsIn "apps-system.txt" ++ lib.attrNames userApps;
   # (Not the overlays of the system's look, which are packages too: cmd overlay list names them.)
@@ -196,7 +169,7 @@ let
   ] ++ optionals (source != "") [ "#" "# The phone's Arcanix builds ${source} now (the app's Config): that config may say more than this one." ];
 in
 concatStringsSep "\n" header + "\n{ config, lib, pkgs, ... }:\n{"
-+ section "Apps installed on the phone, by where they come from" appsText
++ section "Apps you installed" appsText
 + section "Apps that came with the phone: not installed for you (removed, or never installed for you, like another\n  # region's: debloat keeps them off either way), and disabled" systemAppsText
 + section "Apps' own settings" appSettingsText
 + section "The phone's settings" settingsText

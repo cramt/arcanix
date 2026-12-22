@@ -530,7 +530,6 @@ switch_to() {
   rm -f "$DATA/tmp/summary"
   case "$2" in
     dry) engine apply "$1" --dry-run $sent ;;
-    update) engine apply "$1" --force $sent ;;
     *) engine apply "$1" $sent ;;
   esac
   applied=$? partly=

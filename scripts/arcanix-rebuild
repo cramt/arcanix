@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 # arcanix-rebuild: builds a phone's Arcanix config on this machine and makes the phone match it, as
 # nixos-rebuild --target-host does for NixOS. Nix runs here, not on the phone, so the config can be
-# a flake with private inputs and secrets the phone never fetches. The phone brings the indexes of
-# the config's repositories up to date first (the package names come from them), then applies the
-# profile built here, with the config's secrets (android.secrets) sent along.
+# a flake with private inputs and secrets the phone never fetches. The phone applies the profile
+# built here, with the config's secrets (android.secrets) sent along.
 #
 #   arcanix-rebuild switch        [options]   build it here, then apply it on the phone
 #   arcanix-rebuild dry-activate  [options]   build it here, and show what the phone would change
-#   arcanix-rebuild build         [options]   build it here into ./result.json; the phone only lends its
-#                                            indexes
+#   arcanix-rebuild build         [options]   build it here into ./result.json
 # Options:
 #   --flake <flake>[#<name>]   the config as a flake (default: the flake in this folder, when there is one),
 #                              its arcanixConfigurations.<name>; without #<name>, the one named after the
@@ -24,7 +22,7 @@
 #                              picks another (it can switch between them later without a PC: build.sh again
 #                              --specialisation <name>, or the app's Specialisations)
 #   --upgrade                  a flake's inputs at their newest first (nix flake update, for a flake in a
-#                              folder here), and the indexes and releases fetched again
+#                              folder here)
 #   --override-input <input> <flake>
 #                              a flake's input from elsewhere for this build, as nixos-rebuild takes it (like
 #                              --override-input arcanix path:../Arcanix, for Arcanix's own working copy)
@@ -145,8 +143,7 @@ if [[ -n $flake ]]; then
     fi
   fi
   built="$ref#$configs.\"$name\".config.system.build"
-  # NIXUP_REPOS too, for a flake.lock that still pins Nixup, which Arcanix is a fork of.
-  evaluate() { ARCANIX_REPOS="$work/repos" NIXUP_REPOS="$work/repos" nixx eval "${overrides[@]}" --impure "$@" "$built.$what"; }
+  evaluate() { nixx eval "${overrides[@]}" --impure "$@" "$built.$what"; }
   what_built="$ref#$name"
 else
   [[ -f $file ]] || die "there is no $file"
@@ -155,24 +152,15 @@ else
   nix-instantiate --find-file nixpkgs > /dev/null 2>&1 || nixpkgs=(-I nixpkgs=flake:nixpkgs)
   evaluate() {
     nixx eval "${nixpkgs[@]}" --impure "$@" --expr \
-      "(import (/. + \"$arcanix_dir/nix/eval.nix\") { lib = import <nixpkgs/lib>; nixpkgs = <nixpkgs>; modules = [ (/. + \"$file\") ]; reposDir = \"$work/repos\"; }).config.system.build.$what"
+      "(import (/. + \"$arcanix_dir/nix/eval.nix\") { lib = import <nixpkgs/lib>; nixpkgs = <nixpkgs>; modules = [ (/. + \"$file\") ]; }).config.system.build.$what"
   }
   what_built="$file"
 fi
-mkdir -p "$work/repos"
 say "== Config: $what_built (for ${phone_name:-the phone}, through $by)"
 
-# The repositories first (they need no package names), whose indexes the phone brings up to date; their
-# package names come back here.
-what=repos evaluate --json > "$work/repos.json" || die "the config did not build (Nix says why above); nothing was changed"
 as_root "rm -rf $incoming && mkdir -p $incoming && chmod 700 $incoming" || die "could not make $incoming on the phone"
-send "$work/repos.json" "$incoming/repos.json" || die "could not send the repositories to the phone"
-index_mode=""
-((upgrade)) && index_mode=update
-as_root "${module}sh \$d/remote.sh $by index $index_mode" || die "the phone could not bring the indexes up to date (see above)"
-from_root 'cd /data/adb/arcanix/repos && set -- */tree.json && [ -f "$1" ] && tar -cf - "$@"' | tar -C "$work/repos" -xf - 2> /dev/null || true
 
-# The profile, built here with those names; and the secrets' files, by name.
+# The profile, built here; and the secrets' files, by name.
 say "== Evaluating $what_built"
 what=profile evaluate --json > "$work/profile.json" || die "the config did not build (Nix says why above); nothing was changed"
 # Its specialisations, by name; the one asked for must be among them.

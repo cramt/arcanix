@@ -1,7 +1,7 @@
 # What a build makes of a configuration, as NixOS has config.system.build.toplevel:
-#   config.system.build.repos     the repositories, whose indexes the phone fetches first: it
-#                                 needs no package names, so it evaluates with pkgs empty; and
-#                                 whether the config needs nixpkgs
+#   config.system.build.needsNixpkgs
+#                                 whether the config needs nixpkgs: evaluated first, with pkgs
+#                                 empty, for a configuration.nix alone (a flake has its own)
 #   config.system.build.profile   the profile, the JSON the module applies; evaluating it checks
 #                                 the assertions and shows the warnings, as nixos-rebuild does
 #   config.system.build.secrets   how each secret gets to the phone: { file = <its path where the
@@ -30,16 +30,14 @@ let
   userPackagesGiven = lib.any (def: builtins.isAttrs def && lib.any (user:
     builtins.isAttrs user && (user ? packages || (user.content or { }) ? packages)) (lib.attrValues def)) options.users.users.definitions;
 
-  repos = lib.mapAttrs (_: repo: { url = repo.address; fingerprint = repo.signingKey; }) config.android.repos;
-
-  # android.packages.nix: each app's APK in the store, by package name. A folder's APK is found on the phone.
-  nixApks = lib.listToAttrs (map (app: lib.nameValuePair app.id "${app.apk}") (config.android.packages.nix or [ ]));
+  # android.packages: each app's APK in the store, by package name. A folder's APK is found on the phone.
+  nixApks = lib.listToAttrs (map (app: lib.nameValuePair app.id "${app.apk}") config.android.packages);
 
   failedOf = config: map (check: check.message) (lib.filter (check: !check.assertion) config.assertions);
   failed = failedOf config;
 
   # The specialisations (nix/specialisation.nix), each a config of its own: what each says that the config itself does
-  # not (a failed check, a warning) is told with its name, and their repositories and secrets come with the config's.
+  # not (a failed check, a warning) is told with its name, and their secrets come with the config's.
   children = lib.mapAttrs (_: specialisation: specialisation.configuration) config.specialisation;
   ofChildren = what: lib.concatLists (lib.mapAttrsToList (name: child:
     map (message: "specialisation.${name}: ${message}") (lib.subtractLists (what config) (what child))) children);
@@ -113,20 +111,19 @@ in
     type = lib.types.lazyAttrsOf (lib.types.uniq lib.types.unspecified);
     default = { };
     internal = true;
-    description = "What a build makes of the configuration (repos, profile).";
+    description = "What a build makes of the configuration (needsNixpkgs, profile).";
   };
 
   config.system.build = {
-    # needsNixpkgs: whether the config uses Nix packages, which a configuration.nix alone gets from
-    # the phone's copy of nixpkgs (fetched the first time one does). Asked without the packages
-    # themselves, which need it: whether there is a user of Home Manager, whether a module sets
-    # environment.systemPackages, a user's packages or the terminal's font, whether a unit is
-    # there, and whether there are backups (restic).
-    repos = {
-      android.repos = lib.foldl' (all: child: all // child.system.build.repos.android.repos) { } (lib.attrValues children) // repos;
-      needsNixpkgs = lib.any (child: child.system.build.repos.needsNixpkgs) (lib.attrValues children)
+    # Whether the config uses Nix packages, which a configuration.nix alone gets from the phone's
+    # copy of nixpkgs (fetched the first time one does). Asked without the packages themselves,
+    # which need it: whether there is a user of Home Manager, whether a module sets
+    # environment.systemPackages, android.packages, a user's packages or the terminal's font,
+    # whether a unit is there, and whether there are backups (restic).
+    needsNixpkgs = lib.any (child: child.system.build.needsNixpkgs) (lib.attrValues children)
         || (options ? home-manager.users && config.home-manager.users != { })
         || options.environment.systemPackages.highestPrio < (lib.mkOptionDefault null).priority
+        || options.android.packages.highestPrio < (lib.mkOptionDefault null).priority
         || userPackagesGiven
         || options.terminal.font.highestPrio < (lib.mkOptionDefault null).priority
         || lib.filterAttrs (_: unit: unit.enable) config.systemd.services != { }
@@ -136,7 +133,6 @@ in
         || config.system.build.nixosShells.used
         || config.system.build.nixosPrograms.used
         || config.system.build.activationUsed;
-    };
 
     # toString: a path stays where it is, where interpolating it would copy it into the store. With the
     # specialisations' (withChildren below), so whichever the phone switches to finds its own.
@@ -174,28 +170,12 @@ in
       schemaVersion = 1;
       android = {
         inherit (settings.display) darkMode;
-        inherit repos;
-        # An F-Droid app (or one from Google Play) as its package name; an app from its own releases
-        # with where they are.
-        packages = lib.mapAttrs (_: map (app:
-          if builtins.isString app then app
-          else if !(app ? _id) && app ? apk then app.id
-          else if !(app ? _id) then {
-            inherit (app) id url apkFilter prerelease;
-            signer = if app.signer == null then null else lib.toLower (lib.replaceStrings [ ":" ] [ "" ] app.signer);
-          }
-          else app._id
-        )) config.android.packages;
-        # Their APKs (see nixApks above), installed from Arcanix's store.
+        # The apps' APKs (see nixApks above), installed from Arcanix's store.
         inherit nixApks;
-        settings = lib.mapAttrs (name: _: { autoupdatePackages = settings.repo.${name}.autoupdatePackages or false; })
-          (repos // { obtainium = { }; playstore = { }; });
         # The phone's own update check: on Wi-Fi only, or on mobile data too (see Updates.kt).
         updates = { inherit (config.android.updates) onlyOnUnmetered; };
         # android.strict: the apps it keeps besides the lists'; null while it is off, when the apps it removed come back.
         strict = if config.android.strict.enable then { inherit (config.android.strict) keep; } else null;
-        # The Google account Google Play's apps come with, and where its token is (nix/playstore.nix).
-        playstore = config.system.build.playstore;
         # debloat only when true: false is the same as not managed; backup goes in backup.
         apps = lib.filterAttrs (_: settings: settings != { }) (lib.mapAttrs (_: app:
           managed (removeAttrs app [ "backup" ] // { debloat = if app.debloat == true then true else null; })

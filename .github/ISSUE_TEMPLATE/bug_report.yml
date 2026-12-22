@@ -39,7 +39,7 @@ body:
       multiple: true
       options:
         - Building the config, generations and rollbacks
-        - Apps from F-Droid repositories, developers' releases or Google Play
+        - Apps (android.packages)
         - App settings or system settings
         - Nix packages, the terminal, users or Home Manager
         - Services (Tailscale, ssh, ntfy, calendar and contacts sync, your own)

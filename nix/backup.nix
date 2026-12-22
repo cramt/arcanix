@@ -81,7 +81,7 @@ let
       description = ''
         Off unless turned on (a new phone, to bring everything back): a build that installs the app brings its data
         back from its newest backup (of a version not newer than the one installed), unless the app has data already;
-        and an app backed up with its APK that is not on the phone and in no list of android.packages is installed
+        and an app backed up with its APK that is not on the phone and not in android.packages is installed
         from its backup. Never for an app this phone backed up and that was removed since: that one comes back only
         by hand (the Backups tab, arcanix-backup restore).
       '';

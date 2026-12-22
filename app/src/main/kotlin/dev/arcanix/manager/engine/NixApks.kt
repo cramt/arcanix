@@ -4,16 +4,20 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Apps whose APK is a Nix package: android.packages.nix, each with its APK in Arcanix's store (the profile's nixApks),
- * which the build fetched or built before the engine runs, as it does the config's other Nix packages. Nix checked
- * what it is (a fetchurl's hash), so nothing is downloaded or looked up here: the APK is read where it is, and
- * installed when it is newer than the app on the phone. The config names one APK, so a new one in the config is the
- * update, and one older than the app installed (a rollback) is left, as Android installs no older version over a newer.
+ * The config's apps (android.packages.nix): each with its APK in Arcanix's store (the profile's nixApks), which the
+ * build fetched or built before the engine runs, as it does the config's other Nix packages. Nix checked what it is
+ * (a fetchurl's hash), so nothing is downloaded or looked up here: the APK is read where it is, and installed when it
+ * is newer than the app on the phone. The config names one APK, so a new one in the config is the update, and one
+ * older than the app installed (a rollback) is left, as Android installs no older version over a newer.
  */
 object NixApks {
-    const val NAME = "nix"
+    sealed class Plan {
+        class Install(val step: Installer.Step) : Plan()
+        class Current(val version: String) : Plan()
+        class Problem(val text: String) : Plan()
+    }
 
-    /** The config's apps from Nix: package name to the APK's store path. */
+    /** The config's apps: package name to the APK's store path. */
     fun apps(android: JSONObject): Map<String, String> {
         val apks = android.optJSONObject("nixApks") ?: return emptyMap()
         return apks.keys().asSequence().associateWith { apks.getString(it) }
@@ -23,24 +27,21 @@ object NixApks {
     fun fetched(data: File, path: String): Boolean = Etc.outside(data, path).exists()
 
     /** What a build does for app [id], whose APK is [path] in the store: install or update it, nothing, or a problem. */
-    fun plan(data: File, id: String, path: String, installed: Device.Installed?): Releases.Plan {
+    fun plan(data: File, id: String, path: String, installed: Device.Installed?): Plan {
         val file = apk(Etc.outside(data, path))
-            ?: return Releases.Plan.Problem("$id: $path is not an APK, nor a folder with exactly one (is it in Arcanix's store?)")
-        val apk = Device.archive(file) ?: return Releases.Plan.Problem("$id: $path cannot be read as an APK")
-        if (apk.id != id) return Releases.Plan.Problem("$id: the APK at $path is ${apk.id}: fix the id or the apk in the config")
+            ?: return Plan.Problem("$id: $path is not an APK, nor a folder with exactly one (is it in Arcanix's store?)")
+        val apk = Device.archive(file) ?: return Plan.Problem("$id: $path cannot be read as an APK")
+        if (apk.id != id) return Plan.Problem("$id: the APK at $path is ${apk.id}: fix the id or the apk in the config")
         if (installed != null && apk.versionCode <= installed.versionCode) {
             if (apk.versionCode < installed.versionCode) {
-                Out.line("$NAME: $id: its APK is ${apk.versionName} (code ${apk.versionCode}), older than the one installed (${installed.versionName}, code ${installed.versionCode}): Android installs no older version, so it stays")
+                Out.line("$id: its APK is ${apk.versionName} (code ${apk.versionCode}), older than the one installed (${installed.versionName}, code ${installed.versionCode}): Android installs no older version, so it stays")
             }
-            return Releases.Plan.Current(installed.versionName)
+            return Plan.Current(installed.versionName)
         }
-        return Releases.Plan.Install(
+        return Plan.Install(
             Installer.Step(
-                repo = NAME, id = id, name = Device.label(id) ?: id, version = apk.versionName, code = apk.versionCode,
-                size = file.length(), url = path, sha256 = null, listedBy = "Arcanix's store",
-                keys = installed?.signers?.takeIf { it.isNotEmpty() },
-                keysFrom = "of the app installed: Android takes an update only with the same key, so uninstall it first, or take it out of the config",
-                installed = installed, installers = emptyList(), local = file,
+                id = id, name = Device.label(id) ?: id, version = apk.versionName, code = apk.versionCode, apk = file,
+                keys = installed?.signers?.takeIf { it.isNotEmpty() }, installed = installed,
             ),
         )
     }

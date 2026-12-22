@@ -32,16 +32,6 @@ object Device {
     val sdk = Build.VERSION.SDK_INT
     val abis: List<String> = Build.SUPPORTED_ABIS.toList()
 
-    /** The apps that can take over the updates of an app from F-Droid, and of one from its releases (Obtainium, as on GitHub and on F-Droid). */
-    val FDROID = listOf("org.fdroid.fdroid", "org.fdroid.basic")
-    val OBTAINIUM = listOf("dev.imranr.obtainium", "dev.imranr.obtainium.fdroid")
-
-    /**
-     * And of one from Google Play: the Play Store (or microG's companion in its place), which apps that check where they
-     * came from look for, as Aurora Store's root installs name it; else Aurora Store, which can update them.
-     */
-    val PLAYSTORE = listOf("com.android.vending", "com.aurora.store", "com.aurora.store.nightly")
-
     /**
      * A system context made in this process, as root tools do: for the signing keys of apps and APKs, and the
      * network policy. Where that fails it is null: pm still refuses an update signed with another key.
@@ -59,9 +49,6 @@ object Device {
     }
 
     private val packageManager: PackageManager? get() = context?.packageManager
-
-    /** That system context, for what reads the phone through one itself (Google Play's description of it); null where there is none. */
-    val systemContext: Context? get() = context
 
     /** Whether the phone's user was unlocked since it started (its credential-encrypted storage is there then). */
     fun unlocked(): Boolean = context?.getSystemService(UserManager::class.java)?.let { users -> runCatching { users.isUserUnlocked }.getOrNull() }
@@ -127,14 +114,7 @@ object Device {
         null
     }
 
-    /** Whether the phone has the shared library (an APK other apps use, like Chrome's Trichrome) at this version. */
-    fun hasLibrary(name: String, version: Long): Boolean = try {
-        packageManager?.getSharedLibraries(0)?.any { it.name == name && it.longVersion == version } ?: false
-    } catch (e: Exception) {
-        false
-    }
-
-    /** The current signers and, after a key rotation, the earlier ones: F-Droid's index may list either. */
+    /** The current signers and, after a key rotation, the earlier ones: an update may be signed with either. */
     private fun signers(info: SigningInfo?): Set<String> {
         if (info == null) return emptySet()
         val all = mutableListOf<Signature>()
@@ -143,14 +123,11 @@ object Device {
         return all.map { Net.sha256(it.toByteArray()) }.toSet()
     }
 
-    fun firstInstalled(ids: List<String>): String? = ids.firstOrNull { versionCode(it) != null }
-
     fun freeBytes(dir: File): Long = StatFs(dir.path).availableBytes
 
-    /** Installs (or updates) an APK, streamed into pm; [installer] becomes its installer of record. Null when it worked, else what pm said. */
-    fun install(apk: File, installer: String?): String? {
-        val command = mutableListOf("pm", "install", "-r", "--user", "current", "-S", apk.length().toString())
-        if (installer != null) command += listOf("-i", installer)
+    /** Installs (or updates) an APK, streamed into pm. Null when it worked, else what pm said. */
+    fun install(apk: File): String? {
+        val command = listOf("pm", "install", "-r", "--user", "current", "-S", apk.length().toString())
         val process = ProcessBuilder(command).redirectErrorStream(true).start()
         apk.inputStream().use { input -> process.outputStream.use { input.copyTo(it) } }
         val said = verifying { process.inputStream.bufferedReader().readText().trim() }

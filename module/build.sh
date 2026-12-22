@@ -1,16 +1,13 @@
 # Builds the phone config and makes the phone match it, in nixos-rebuild's steps: the
-# indexes of its repositories brought up to date (as channels are), the config evaluated
-# by Nix on the phone (types, assertions), the apps planned and checked, then downloaded
-# and installed, the settings applied, and a new generation kept. When a step before the
+# config evaluated by Nix on the phone (types, assertions), the apps planned and checked,
+# then installed, the settings applied, and a new generation kept. When a step before the
 # apps fails, nothing changes.
 # Runs as root. Arguments: who started it (app, action, adb), then what to do:
 #   switch   all of the above (the default)
 #   dry      up to the plan and its checks: says what would change, changes nothing
-#   update   switch, with the indexes (and the releases of the apps from releases)
-#            fetched again even when they are new enough, and a flake's inputs at their
-#            newest (a flake on the phone has its flake.lock updated; one fetched from its
-#            address is fetched again, at its newest commit); a configuration.nix alone
-#            gets the newest nixpkgs too
+#   update   switch, with a flake's inputs at their newest (a flake on the phone has its
+#            flake.lock updated; one fetched from its address is fetched again, at its
+#            newest commit); a configuration.nix alone gets the newest nixpkgs too
 # The config's Nix packages (its services' programs, environment.systemPackages) are
 # fetched from cache.nixos.org before anything changes (fetch_packages in common.sh).
 #   again    the last profile applied again as it is, nothing evaluated: after a build
@@ -21,7 +18,7 @@
 #   generation <n> [dry]
 #            generation n's profile applied again, nothing evaluated, as nix-env
 #            --switch-generation and nixos-rebuild --rollback go back to one: its settings,
-#            apps (at their newest versions) and services; it becomes the newest generation
+#            apps and services; it becomes the newest generation
 #            (dry: only says what would change)
 # and, after any of switch, dry, update, again and generation:
 #   --specialisation <name>
@@ -279,8 +276,10 @@ nix_env
 nix_eval() {
   # With nixpkgs, in Arcanix's store: the small files the config makes (a service's settings)
   # are derivations the phone builds, which the evaluation writes there.
+  # (Not for the first look, --first-look: it only asks whether nixpkgs is needed.)
   store="--readonly-mode --store dummy://"
-  [ -n "$NIXPKGS" ] && [ "$1" != --arg ] && store="--read-write-mode --store $DATA/nix"
+  if [ "$1" = --first-look ]; then shift
+  elif [ -n "$NIXPKGS" ]; then store="--read-write-mode --store $DATA/nix"; fi
   "$MODDIR/bin/nix-instantiate" --eval --strict --json $store -I nixpkgs="$MODDIR/nixpkgs" \
     ${HOME_MANAGER:+-I home-manager="$HOME_MANAGER"} \
     "$MODDIR/nix/profile.nix" --argstr configFile "$CONFIG" --argstr nixpkgs "$NIXPKGS" "$@"
@@ -288,9 +287,8 @@ nix_eval() {
 
 # A flake, as `nixos-rebuild --flake`: Nix fetches its inputs (Arcanix's options,
 # nixpkgs' lib) as flake.lock pins them, and a flake named by its address itself, into a
-# store of its own ($DATA/nix), in a namespace with its own /etc (nix_run). The
-# repositories' package names come from the indexes here (ARCANIX_REPOS, so --impure):
-# always the latest, not pinned. A flake on the phone is named by its real folder: Nix
+# store of its own ($DATA/nix), in a namespace with its own /etc (nix_run). A flake on
+# the phone is named by its real folder: Nix
 # takes no path through a symlink, and /sdcard is one (to /storage/emulated/0).
 nix_flake() { nix_run "$MODDIR/bin/nix" --store "$DATA/nix" "$@" $LOCKED; }
 
@@ -324,17 +322,12 @@ flake_name() {
   return 1
 }
 
-eval_repos() {
-  if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.repos"; else nix_eval --arg reposOnly true; fi
-}
+eval_needs() { nix_eval --first-look --argstr part needsNixpkgs; }
 eval_profile() {
-  # NIXUP_REPOS too, for a flake.lock that still pins Nixup, which Arcanix is a fork of.
-  if [ -n "$FLAKE" ]; then ARCANIX_REPOS=$DATA/repos NIXUP_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.profile"
-  else nix_eval --argstr reposDir "$DATA/repos"; fi
+  if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.profile"; else nix_eval; fi
 }
 eval_secrets() {
-  if [ -n "$FLAKE" ]; then ARCANIX_REPOS=$DATA/repos NIXUP_REPOS=$DATA/repos nix_flake eval --json --impure "$BUILT.secretsToDeliver"
-  else nix_eval --argstr reposDir "$DATA/repos" --argstr part secretsToDeliver; fi
+  if [ -n "$FLAKE" ]; then nix_flake eval --json --impure "$BUILT.secretsToDeliver"; else nix_eval --argstr part secretsToDeliver; fi
 }
 
 GEN_SOURCE=$SRC GEN_LOCK= GEN_CONFIG=
@@ -372,41 +365,34 @@ if [ -n "$FLAKE" ]; then
   fi
 fi
 
-# The repositories are in the config: they come first (they need no package
-# names), so their indexes are here when the whole config is evaluated. A
-# configuration.nix alone gets the phone's copy of nixpkgs when it has it; one that
-# imports NixOS's modules (modulesPath) needs it, and has it fetched first; one that
-# imports Home Manager's NixOS module (<home-manager/nixos>) has Home Manager fetched
-# first too, with nixpkgs (its users' modules need it).
-log "== Repositories"
-[ -z "$FLAKE" ] && [ -d "$DATA/channels/nixpkgs/" ] && NIXPKGS=$(readlink -f "$DATA/channels/nixpkgs")
-[ -z "$FLAKE" ] && [ -d "$DATA/channels/home-manager/" ] && HOME_MANAGER=$(readlink -f "$DATA/channels/home-manager")
-if ! eval_repos > "$RUN_TMP/repos.json" 2> "$RUN_TMP/repos.err"; then
-  if [ -z "$FLAKE" ] && grep -q "file 'home-manager[/']" "$RUN_TMP/repos.err"; then
-    channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
-    home_manager_channel "$MODE" || fail "Home Manager could not be fetched (Nix says why above); nothing was changed"
-    eval_repos > "$RUN_TMP/repos.json" \
-      || fail "the config did not build (Nix says why above); nothing was changed"
-  elif [ -z "$FLAKE" ] && grep -q 'arcanix:needs-nixpkgs' "$RUN_TMP/repos.err"; then
-    channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
-    eval_repos > "$RUN_TMP/repos.json" \
-      || fail "the config did not build (Nix says why above); nothing was changed"
+# A configuration.nix alone gets the phone's copy of nixpkgs when it uses Nix packages (a
+# flake has its own, as an input): a first look, without them, says whether it does; with
+# update, the newest, and Home Manager's with it. One that imports NixOS's modules
+# (modulesPath) needs it, and has it fetched first; one that imports Home Manager's NixOS
+# module (<home-manager/nixos>) has Home Manager fetched first too, with nixpkgs (its
+# users' modules need it).
+if [ -z "$FLAKE" ]; then
+  [ -d "$DATA/channels/nixpkgs/" ] && NIXPKGS=$(readlink -f "$DATA/channels/nixpkgs")
+  [ -d "$DATA/channels/home-manager/" ] && HOME_MANAGER=$(readlink -f "$DATA/channels/home-manager")
+  if ! eval_needs > "$RUN_TMP/needs.json" 2> "$RUN_TMP/needs.err"; then
+    if grep -q "file 'home-manager[/']" "$RUN_TMP/needs.err"; then
+      channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
+      home_manager_channel "$MODE" || fail "Home Manager could not be fetched (Nix says why above); nothing was changed"
+    elif grep -q 'arcanix:needs-nixpkgs' "$RUN_TMP/needs.err"; then
+      channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
+    else
+      cat "$RUN_TMP/needs.err" >&2
+      fail "the config did not build (Nix says why above); nothing was changed"
+    fi
+    eval_needs > "$RUN_TMP/needs.json" || fail "the config did not build (Nix says why above); nothing was changed"
   else
-    cat "$RUN_TMP/repos.err" >&2
-    fail "the config did not build (Nix says why above); nothing was changed"
+    cat "$RUN_TMP/needs.err" >&2
   fi
-else
-  cat "$RUN_TMP/repos.err" >&2
-fi
-if [ "$MODE" = update ]; then engine index --force "$RUN_TMP/repos.json"; else engine index "$RUN_TMP/repos.json"; fi \
-  || log "Building with the indexes there are (a repository without one: its apps cannot be named)"
-
-# A configuration.nix alone that uses Nix packages needs the phone's copy of nixpkgs (a
-# flake has its own, as an input); with update, the newest, and Home Manager's with it.
-if [ -z "$FLAKE" ] && grep -q '"needsNixpkgs":true' "$RUN_TMP/repos.json"; then
-  channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
-  if [ -n "$HOME_MANAGER" ] && [ "$MODE" = update ]; then
-    home_manager_channel update || fail "Home Manager could not be fetched (Nix says why above); nothing was changed"
+  if [ "$(cat "$RUN_TMP/needs.json")" = true ]; then
+    channel "$MODE" || fail "nixpkgs could not be fetched (Nix says why above); nothing was changed"
+    if [ -n "$HOME_MANAGER" ] && [ "$MODE" = update ]; then
+      home_manager_channel update || fail "Home Manager could not be fetched (Nix says why above); nothing was changed"
+    fi
   fi
 fi
 

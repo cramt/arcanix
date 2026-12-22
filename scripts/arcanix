@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # arcanix: Arcanix on a PC, step by step: a menu that makes a phone's config from the phone (its apps and settings, then
 # questions about what a phone cannot tell: updates, access, services, backups, Nix packages, each looked up first as
-# the phone gets it, and a Google Play sign-in for the account's token), changes a config by asking again, builds a
+# the phone gets it), changes a config by asking again, builds a
 # config on a phone (on this computer, or on the phone itself) and takes the phone back to an earlier generation. Each
 # step says what it does, and what it would change is shown before anything changes. A config is any module file
 # (configuration.nix, a host's default.nix, …), alone or one of a flake's configurations (with other machines in it,
@@ -13,9 +13,8 @@
 #   arcanix edit           change a config by answering questions
 #   arcanix build          build a config on a phone (or a dry run: what it would change)
 #   arcanix generations    the phone's generations, and going back to one
-#   arcanix play           sign in to Google Play, for the config's token
 # Its questions are asked on the terminal, with the keys each takes under it; Enter takes the one in brackets, and in a
-# list q goes back. The same work without questions, for scripts, is arcanix-config, arcanix-rebuild and arcanix-play-login,
+# list q goes back. The same work without questions, for scripts, is arcanix-config and arcanix-rebuild,
 # which it runs. Needs adb, and nix to make, change or build a config here (a build on the phone needs no nix here).
 # NO_COLOR=1: no colors.
 set -euo pipefail
@@ -29,9 +28,9 @@ arcanix_dir="$(cd "$here/.." && pwd)"
 
 action="${1:-menu}"
 case $action in
-  menu | create | edit | build | generations | play) ;;
+  menu | create | edit | build | generations) ;;
   -h | --help | help) usage; exit 0 ;;
-  *) echo "arcanix: no such step: $action (create, edit, build, generations, play; --help says more)" >&2; exit 1 ;;
+  *) echo "arcanix: no such step: $action (create, edit, build, generations; --help says more)" >&2; exit 1 ;;
 esac
 if [[ -x /system/bin/getprop ]]; then
   echo "arcanix: this is a phone; arcanix runs on a computer, with the phone over adb (here: the Arcanix app, or su -c arcanix-rebuild)" >&2
@@ -271,9 +270,9 @@ eds() {
 # --- What the menu's steps share (each runs on its own, so it goes through a file): the phone and the config folder.
 WORK="$(mktemp -d)"
 PHONE_SERIAL="" PHONE_MODEL="" PHONE_ANDROID="" PHONE_NAME="" PHONE_APP="" PHONE_ROOT="" PHONE_MODULE=""
-PHONE_PENDING="" PHONE_SOURCE="" PHONE_GEN="" PHONE_GEN_FROM="" PHONE_GEN_ON="" PHONE_REMOTE="" PHONE_PLAY="" CONFIG_PATH=""
+PHONE_PENDING="" PHONE_SOURCE="" PHONE_GEN="" PHONE_GEN_FROM="" PHONE_GEN_ON="" PHONE_REMOTE="" CONFIG_PATH=""
 state_vars=(PHONE_SERIAL PHONE_MODEL PHONE_ANDROID PHONE_NAME PHONE_APP PHONE_ROOT PHONE_MODULE PHONE_PENDING PHONE_SOURCE
-  PHONE_GEN PHONE_GEN_FROM PHONE_GEN_ON PHONE_REMOTE PHONE_PLAY CONFIG_PATH)
+  PHONE_GEN PHONE_GEN_FROM PHONE_GEN_ON PHONE_REMOTE CONFIG_PATH)
 save_state() {
   local v
   for v in "${state_vars[@]}"; do printf '%s=%s\n' "$v" "${!v//$'\n'/ }"; done > "$WORK/state"
@@ -365,7 +364,7 @@ adb_sees() { adb devices 2> /dev/null | awk 'NR > 1 && $2 == "device" { print $1
 
 # What the phone says without root (its model, Android, name, Arcanix's app), then with root (Arcanix's module, the config
 # its own builds read, its generation and what that was built from: PHONE_GEN_ON is the PC that built it, none when the
-# phone did; PHONE_PLAY: the Google account signed in for Arcanix's Google Play apps, its address alone).
+# phone did).
 phone_facts() {
   local out k v
   out="$(adb -s "$PHONE_SERIAL" shell -T 'echo "model=$(getprop ro.product.model)"; echo "android=$(getprop ro.build.version.release)"; echo "name=$(settings get global device_name)"; echo "app=$(dumpsys package dev.arcanix.manager 2> /dev/null | sed -n "s/^ *versionName=//p" | head -n 1)"' < /dev/null 2> /dev/null | tr -d '\r' || true)"
@@ -380,13 +379,11 @@ echo "module=$(sed -n "s/^version=//p" $d/module.prop 2> /dev/null)"
 [ -d /data/adb/modules_update/arcanix ] && echo pending=yes
 [ -f $d/remote.sh ] && echo remote=yes
 echo "source=$(head -n 1 /data/adb/arcanix/source 2> /dev/null)"
-echo "play=$(head -n 1 /data/adb/arcanix/secrets/google-play 2> /dev/null)"
 g=/data/adb/arcanix/generations; c=$(cat $g/last 2> /dev/null)
 echo "generation=$c"
 [ -n "$c" ] && echo "from=$(head -n 1 $g/$c/source 2> /dev/null)" && echo "on=$(head -n 1 $g/$c/built-on 2> /dev/null)"'
   out="$(with_timeout 60 adb -s "$PHONE_SERIAL" shell -T "su -c $(phone_quote "$facts")" < /dev/null 2> /dev/null | tr -d '\r' || true)"
   PHONE_ROOT=no PHONE_MODULE="" PHONE_PENDING="" PHONE_SOURCE="" PHONE_GEN="" PHONE_GEN_FROM="" PHONE_GEN_ON="" PHONE_REMOTE=""
-  PHONE_PLAY=""
   while IFS='=' read -r k v; do
     case $k in
       root) [[ $v != 0 ]] || PHONE_ROOT=yes ;;
@@ -397,7 +394,6 @@ echo "generation=$c"
       generation) PHONE_GEN=$v ;;
       from) PHONE_GEN_FROM=$v ;;
       on) PHONE_GEN_ON=$v ;;
-      play) [[ $v != *@* ]] || PHONE_PLAY=$v ;;
     esac
   done <<< "$out"
   save_state
@@ -892,15 +888,13 @@ plan_file() {
   printf '%s\n' "$2" > "$from"
   PLAN_FILES+=("$1") PLAN_FILE_FROM+=("$from")
 }
-# plan_file_copy <name> <file>: a file made already (the Google Play token of a sign-in), written next to the config.
-plan_file_copy() { PLAN_FILES+=("$1") PLAN_FILE_FROM+=("$2"); }
 plan_reset
 
-declare -A PLACE=() SRC_COUNT=() SRC_IDS=() QIDX=() SIBLING=()
-VKIND=() VTEXT=() SOURCES=() SHAPE=other FORM=short
+declare -A PLACE=() QIDX=() SIBLING=()
+VKIND=() VTEXT=() APP_IDS="" SHAPE=other FORM=short
 # places <file> <path>...: where the file writes each path (names split by spaces) and what it gives it, from
 # arcanix.nix: PLACE["<i> <depth>"] (line and column), VKIND[i], VTEXT[i], SIBLING[i] (where the last binding of an
-# unwritten path's set starts); SHAPE; SOURCES, SRC_COUNT, SRC_IDS (its lists of android.packages).
+# unwritten path's set starts); SHAPE; APP_IDS (android.packages' package names, split by \037).
 places() {
   local file=$1 p name json="[" out kind a b c d
   shift
@@ -918,14 +912,14 @@ places() {
     sed -n '/error:/,$p' "$WORK/places.err" | grep -v '^ *… while' | head -n 12 | indent
     return 1
   }
-  PLACE=() VKIND=() VTEXT=() SOURCES=() SRC_COUNT=() SRC_IDS=() SIBLING=() SHAPE=other FORM=short
+  PLACE=() VKIND=() VTEXT=() APP_IDS="" SIBLING=() SHAPE=other FORM=short
   while IFS=$'\t' read -r kind a b c d; do
     case $kind in
       shape) SHAPE=$a ;;
       form) FORM=$a ;;
       at) PLACE["$a $b"]="$c $d" ;;
       value) VKIND[a]=$b VTEXT[a]=${c:-} ;;
-      source) SOURCES+=("$a") SRC_COUNT[$a]=$b SRC_IDS[$a]=${c:-} ;;
+      apps) APP_IDS=${b:-} ;;
       sibling) SIBLING[$a]="$b $c" ;;
     esac
   done <<< "$out"
@@ -1287,7 +1281,6 @@ replace_at() {
 # The comments questions() writes after an answer's line that say the answer (each answer's, of each question), as
 # patterns: one of them on a line arcanix changes is its own, which the new answer's replaces.
 arcanix_notes=(
-  "*'s apps update by themselves" "*'s updates are only told about"
   "the update check runs on mobile data too" "the update check waits for Wi-Fi"
   "builds again by itself" "no builds by itself"
   "the apps no list has are removed" "apps installed by hand stay"
@@ -1373,22 +1366,20 @@ QPATHS=(
   "android adb port" "android adb trustedKeys" "services openssh enable" "services openssh listenAddresses"
   "users users root openssh authorizedKeys keys" "services tailscale enable" "services tailscale authKeyFile"
   "services ntfy enable" "services ntfy topics" "services caldav enable" "services syncthing enable"
-  "android backup repository" "environment systemPackages" "nix gc automatic" "android playstore account"
-  "android playstore tokenFile" "nix distributedBuilds" "nix settings substituters" "nixpkgs config allowUnfree"
+  "android backup repository" "environment systemPackages" "nix gc automatic"
+  "nix distributedBuilds" "nix settings substituters" "nixpkgs config allowUnfree"
   "android autoUpgrade onlyOnUnmetered" "android autoUpgrade onlyWhileCharging" "android strict keep"
   "services ntfy unifiedPush enable" "services caldav accounts main" "android backup passwordFile"
   "android backup apps" "android backup defaults autoRestore" "system autoUpgrade flake"
 )
-# look_options <file>: the questions' options in the file (places: the paths above, and each source's updates), and
+# look_options <file>: the questions' options in the file (places: the paths above), and
 # as the config gives them (look_effective).
 look_options() {
-  local i s
+  local i
   local -a all=()
   places "$1" || return 1
   [[ $SHAPE != other ]] || die "$(pretty "$1") is not written as a set of options (lib.mkMerge or lib.mkIf around it, say): arcanix cannot change it."
   all=("${QPATHS[@]}")
-  for s in "${SOURCES[@]}"; do all+=("android settings repo $s autoupdatePackages"); done
-  [[ " ${SOURCES[*]} " == *" playstore "* ]] || all+=("android settings repo playstore autoupdatePackages")
   places "$1" "${all[@]}" || return 1
   QIDX=()
   for i in "${!all[@]}"; do QIDX[${all[i]}]=$i; done
@@ -1605,13 +1596,6 @@ list_has() {
   done < <(printf '%s\n' "$TEXT" | tr '\037' '\n')
   return 1
 }
-source_name() {
-  case $1 in
-    fdroid) echo F-Droid ;; izzyondroid) echo IzzyOnDroid ;; guardianproject) echo "Guardian Project" ;;
-    playstore) echo "Google Play" ;; obtainium) echo "developers' releases" ;; *) echo "$1" ;;
-  esac
-}
-
 # --- Nix packages, looked up as the phone gets them: nixpkgs' build for 64-bit ARM (aarch64-linux), from cache.nixos.org
 # (or the config's other caches, nix.settings.substituters), since it builds no package itself; only build machines do
 # (nix.buildMachines, with nix.distributedBuilds).
@@ -1776,45 +1760,6 @@ pkg_item() {
   if [[ $text == "$1" ]]; then printf '%s' "$1"; else printf 'pkgs.%s' "$text"; fi
 }
 
-# --- Google Play's token, signed in for here (arcanix-play-login).
-# play_sign_in <file>: signs in (a window with Google's page, or the browser), the token into <file> and the account's
-# address in PLAY_ACCOUNT. What it says is shown up to the token itself, which stays off the screen (it is in the file).
-play_sign_in() {
-  local line out=$WORK/play-$BASHPID.out status=0
-  PLAY_ACCOUNT=""
-  rm -f "$1" "$out"
-  say ""
-  "$here/arcanix-play-login" --out "$1" | {
-    while IFS= read -r line; do
-      if [[ $line == "Signed in to Google Play as "* ]]; then printf '%s\n' "$line" > "$out"; break; fi
-      printf '    %s\n' "$line" >&2
-    done
-    cat > /dev/null
-  } || status=$?
-  ((status == 0)) && [[ -s $1 ]] || return 1
-  PLAY_ACCOUNT="$(sed -n 's/^Signed in to Google Play as \(.*\)\. Its token.*/\1/p' "$out" 2> /dev/null | head -n 1)"
-}
-# now_token <create|edit>: what the config has for Google Play's account, in words (never the token itself), and the
-# account signed in on the config's phone.
-now_token() {
-  local words account
-  value_of "android playstore tokenFile"
-  case $KIND in
-    path) words="a token from $(pretty "$TEXT")$(where_set "android playstore tokenFile")" ;;
-    string)
-      if [[ $TEXT == aas_et/* ]]; then words="a token, given as text$(where_set "android playstore tokenFile")"
-      else words="a token from $TEXT on the phone$(where_set "android playstore tokenFile")"; fi ;;
-    unset | null) words="no token: the phone signs in itself (Arcanix app: ⋮ → Google Play account)" ;;
-    *) words="written as an expression$(where_set "android playstore tokenFile")" ;;
-  esac
-  value_of "android playstore account"
-  [[ $KIND != string ]] || words+="; account $TEXT"
-  if config_phone "$1"; then
-    if [[ -n $PHONE_PLAY ]]; then words+="; ${PHONE_MODEL:-the phone} is signed in as $PHONE_PLAY"
-    else words+="; ${PHONE_MODEL:-the phone} has no account signed in"; fi
-  fi
-  printf '%s' "$words"
-}
 # config_phone <create|edit>: the picked phone is the config's (made from it, or its flake's configuration named after
 # it), and is read as root.
 config_phone() {
@@ -1822,149 +1767,15 @@ config_phone() {
   [[ $1 == create || (-n $CFG_NAME && $CFG_NAME == "$PHONE_NAME") ]]
 }
 
-# The answer to "Sign in to Google Play here?": a sign-in now (its token kept for the config), a token of this run's
-# kept (after Answer again), or none; and with none, the account's address for the apps from Google Play (optional).
-play_question() {
-  local token=$WORK/google-play-$BASHPID.token
-  if ! command -v curl > /dev/null; then
-    note "(The sign-in needs curl, which is not here.)"
-    KEY=s
-  elif [[ -s $token ]]; then
-    key yks k "${c_acc}k${c_r} keep the token you signed in for ${c_d}(Enter)${c_r}  ${c_acc}y${c_r} sign in again  ${c_acc}s${c_r} skip"
-  else
-    key ys s "${c_acc}y${c_r} sign in now  ${c_acc}s${c_r} skip ${c_d}(Enter)${c_r}"
-  fi
-  case $KEY in
-    y)
-      answered "sign in"
-      if play_sign_in "$token"; then
-        printf '%s\n' "$PLAY_ACCOUNT" > "$token.account"
-        ok "Signed in to Google Play${PLAY_ACCOUNT:+ as $PLAY_ACCOUNT}: its token goes next to the config when the config is written."
-      else
-        rm -f "$token"
-        warn "The sign-in did not finish (why is above): skipped. The menu's Google Play sign-in can do it later."
-      fi ;;
-    k) answered "keep it" ;;
-    *) answered "${c_d}skip" ;;
-  esac
-  if [[ $KEY != s && -s $token ]]; then
-    PLAY_ACCOUNT="$(cat "$token.account" 2> /dev/null || true)"
-    plan_file_copy google-play.token "$token"
-    plan_set "android playstore tokenFile" ./google-play.token "secret: the phone needs no sign-in" "Google Play's token: ./google-play.token, from your sign-in"
-    if [[ -n $PLAY_ACCOUNT ]]; then
-      plan_set "android playstore account" "$(nix_str "$PLAY_ACCOUNT")" "builds stop if another account is signed in" "Google Play's account: $PLAY_ACCOUNT"
-    fi
-  elif ((PLAY_LIST)) && [[ ${VKIND[${QIDX["android playstore account"]}]} == unset ]]; then
-    ask "The account's email address (optional: a build stops when another one is signed in)" "" ""
-    if [[ $ANSWER == *@*.* ]]; then
-      plan_set "android playstore account" "$(nix_str "$ANSWER")" "builds stop if another account is signed in" "Google Play's account: $ANSWER"
-    fi
-  fi
-}
-
-# play_check <create|edit>: for the config's apps from Google Play, the account they come with: a token (the config's,
-# or one signed in for just now), else the one signed in on the phone (the picked phone, when the config is its: made
-# from it, or its flake's configuration named after it), whose builds stop without one.
-play_check() {
-  local k
-  for k in "${!PLAN_PATH[@]}"; do [[ ${PLAN_PATH[k]} != "android playstore tokenFile" ]] || return 0; done
-  value_of "android playstore tokenFile"
-  [[ $KIND == unset || $KIND == null ]] || return 0
-  config_phone "$1" || return 0
-  if [[ -n $PHONE_PLAY ]]; then
-    ok "${PHONE_MODEL:-The phone} is signed in to Google Play as $PHONE_PLAY: its builds download the apps with that account."
-  else
-    warn "No Google account is signed in on ${PHONE_MODEL:-the phone} for Arcanix: a build stops on the apps from Google Play until one is (Arcanix app: ⋮ → Google Play account), or the config has a token (a sign-in here)."
-  fi
-}
-
-# The apps arcanix-config found installed from Google Play, which it writes as comments under "From Google Play".
-play_ids() {
-  awk '/^  # From Google Play:/ { on = 1; next } on && /^  #   "/ { match($0, /"[^"]+"/); print substr($0, RSTART + 1, RLENGTH - 2); next } on && !/^  # / { on = 0 }' "$1"
-}
-# Those comments made android.packages.playstore, which installs them.
-play_list() {
-  awk '
-    /^  # From Google Play:/ {
-      on = 1
-      print "  # From Google Play, installed and kept up to date by Arcanix with the Google account signed in on the phone"
-      print "  # (Arcanix app: ⋮ → Google Play account), or android.playstore.tokenFile."
-      print "  android.packages.playstore = ["
-      next
-    }
-    on && /^  #   "/ { match($0, /"[^"]+"/); print "    " substr($0, RSTART, RLENGTH); next }
-    on && /^  # / { next }
-    on { print "  ];"; on = 0 }
-    { print }
-    END { if (on) print "  ];" }
-  ' "$1"
-}
-
 # questions <create|edit> <file>: what the phone cannot tell, part by part, into the plan; Enter skips a question, which
-# leaves its option as the file has it. MAKE_FLAKE and PLAY_LIST (create): a flake.nix too, and the apps from Google
-# Play listed.
+# leaves its option as the file has it. MAKE_FLAKE (create): a flake.nix too.
 questions() {
-  local mode=$1 file=$2 s n all key_file key t flake_given ids=() srcs=() play=() words passed status names=()
+  local mode=$1 file=$2 s n all key_file key t flake_given ids=() words passed status names=()
   plan_reset
-  MAKE_FLAKE=0 PLAY_LIST=0
+  MAKE_FLAKE=0
   look_options "$file" || return 1
 
-  # Google Play: the apps arcanix-config found from it (it leaves them as comments), and the account's token.
-  [[ $mode != create ]] || mapfile -t play < <(play_ids "$file")
-  page "Google Play" "Apps from Google Play are downloaded by the phone itself, as Aurora Store does (no Play Store needed), with a Google account: signed in on the phone (Arcanix app: ⋮ → Google Play account), or its token, from a sign-in on this computer."
-  if ((${#play[@]})); then
-    question "Have Arcanix install the phone's apps from Google Play, and keep them up to date?" \
-      "${#play[@]} of its apps came from Google Play: ${play[*]:0:4}$( ((${#play[@]} <= 4)) || printf ', …'). Disable: they stay in the config as comments, and on the phone as they are."
-    eds
-    [[ $KEY != e ]] || PLAY_LIST=1
-  fi
-  if editable "android playstore tokenFile" set; then
-    question "Sign in to Google Play here, for the account's token?" \
-      "Then the phone needs no sign-in: the token is kept next to the config (./google-play.token, readable by you alone) and each build puts it on the phone. A window with Google's own sign-in page opens (or your browser, with the steps to follow). Better an account of its own: Google may block one that downloads with an unofficial client." \
-      "$(now_token "$mode")"
-    play_question
-  fi
-  if ((PLAY_LIST)) || [[ ${SRC_COUNT[playstore]:-0} != 0 ]]; then play_check "$mode"; fi
-
-  page "App updates" "How the phone keeps the config's apps up to date: every 6 hours it looks for new versions."
-  for s in "${SOURCES[@]}"; do
-    [[ $s != nix ]] || continue
-    [[ ${SRC_COUNT[$s]:-0} != 0 || ($s == playstore && $PLAY_LIST == 1) ]] || continue
-    srcs+=("$s")
-  done
-  if ((PLAY_LIST)) && [[ " ${srcs[*]} " != *" playstore "* ]]; then srcs+=(playstore); fi
-  if ((${#srcs[@]})); then
-    words=""
-    for s in "${srcs[@]}"; do words+=", $(source_name "$s"): $(now_bool "android settings repo $s autoupdatePackages" on off false)"; done
-    question "Install app updates by themselves?" \
-      "Enable: the phone installs new versions of the config's apps by itself, with a notification. Disable: it only tells you, and the app's Updates tab installs them." \
-      "${words#, }"
-    eds p "for each source"
-    all=$KEY
-    for s in "${srcs[@]}"; do
-      t="android settings repo $s autoupdatePackages"
-      case $all in
-        e | d) editable "$t" set || continue ;;&
-        e) plan_set "$t" true "$(source_name "$s")'s apps update by themselves" "$(source_name "$s"): updates installed by themselves" ;;
-        d) plan_set "$t" false "$(source_name "$s")'s updates are only told about" "$(source_name "$s"): updates only told about" ;;
-        p)
-          editable "$t" set || continue
-          n=${SRC_COUNT[$s]:-0}
-          [[ $s != playstore ]] || ((PLAY_LIST == 0)) || n=${#play[@]}
-          printf -v words '%-24s' "$(source_name "$s") (${n/\?/some} apps)"
-          say "    ${c_b}${words}${c_r}"
-          key eds s "  ${c_acc}e${c_r} enable  ${c_acc}d${c_r} disable  ${c_acc}s${c_r} skip ${c_d}(Enter)${c_r}"
-          case $KEY in
-            e) answered "${c_ok}enable"; plan_set "$t" true "$(source_name "$s")'s apps update by themselves" "$(source_name "$s"): updates installed by themselves" ;;
-            d) answered "${c_warn}disable"; plan_set "$t" false "$(source_name "$s")'s updates are only told about" "$(source_name "$s"): updates only told about" ;;
-            *) answered "${c_d}skip" ;;
-          esac ;;
-      esac
-    done
-  else
-    note "(The config lists no apps yet, so there is nothing to update.)"
-  fi
-
+  page "Arcanix updates" "Every 6 hours the phone looks for a newer Arcanix, and tells you (the app's Updates tab installs it). The config's apps update with the config: a new APK in android.packages."
   question "Look for updates on mobile data too?" \
     "Off: only on Wi-Fi, and a check that falls on mobile data waits for Wi-Fi. On: on mobile data too, and right away whenever the phone comes online." \
     "$(now_bool "android updates onlyOnUnmetered" "Wi-Fi only" "mobile data too" true)"
@@ -2210,11 +2021,7 @@ questions() {
           warn "No password: android.backup.passwordFile needs one before the first backup."
         fi
         ids=()
-        for s in "${SOURCES[@]}"; do
-          [[ -n ${SRC_IDS[$s]} ]] || continue
-          mapfile -t -O "${#ids[@]}" ids < <(printf '%s\n' "${SRC_IDS[$s]}" | tr '\037' '\n')
-        done
-        if ((PLAY_LIST)); then ids+=("${play[@]}"); fi
+        [[ -z $APP_IDS ]] || mapfile -t ids < <(printf '%s\n' "$APP_IDS" | tr '\037' '\n')
         if ((${#ids[@]})) && confirm "Back up all ${#ids[@]} apps of the config?" y; then
           for s in "${ids[@]}"; do plan_add "android backup apps" "$(nix_str "$s")" "" "apps backed up, with the defaults" ""; done
           PLAN_SAY[${#PLAN_SAY[@]} - 1]="${#ids[@]} apps are backed up"
@@ -2373,7 +2180,6 @@ answer_and_write() {
     questions "$mode" "$stage" || return 1
     step $(($5 + 1)) "$6" "Look it over, and write it"
     cp "$stage" "$WORK/start.nix"
-    if ((PLAY_LIST)); then play_list "$WORK/start.nix" > "$stage"; fi
     say ""
     say "  ${c_d}Making the change, and checking it with Arcanix's options…${c_r}"
     apply_plan "$stage" "$WORK/after.nix" || return 1
@@ -2436,7 +2242,7 @@ flow_create() {
   FLOW="Make a config from a phone"
   need nix "nix (https://nixos.org/download), which makes the config"
   step 1 5 "The phone"
-  note "arcanix reads the phone over adb: its settings, its apps and where each came from. That needs no root; with root it also finds the apps in the repositories the phone's Arcanix has." 4
+  note "arcanix reads the phone over adb: its settings and its apps. That needs no root." 4
   ensure_phone || return 1
 
   step 2 5 "Where the config goes"
@@ -2477,7 +2283,7 @@ flow_create() {
   ok "$(pretty "$file")"
 
   step 3 5 "Reading the phone"
-  note "arcanix-config reads its settings, its apps and where each came from (F-Droid, IzzyOnDroid, Google Play, …), and writes a config that keeps the phone as it is: building it changes nothing on the phone." 4
+  note "arcanix-config reads its settings and its apps, and writes a config that keeps the phone as it is: building it changes nothing on the phone. The apps you installed stay as they are, listed as comments: Arcanix installs an app from an APK the config gives (android.packages)." 4
   if [[ -n $PHONE_GEN_FROM ]]; then
     warn "${PHONE_MODEL:-The phone} runs a config of Arcanix's already: generation $PHONE_GEN, from $(gen_words "$PHONE_GEN_FROM" "$PHONE_GEN_ON")."
     note "One made from the phone has its apps and settings, not that config's services, users and secrets (its SSH server, Tailscale, …), which a build of it takes away. To change that config, Change a config is the step." 4
@@ -2515,41 +2321,24 @@ flow_create() {
 
 # What arcanix-config found, in a panel.
 made_summary() {
-  local kind name count apps="" settings=0 removed=0 disabled=0 from_play=0 other=0 obtainium=0
-  while read -r kind name count; do
+  local kind name apps=0 settings=0 removed=0 disabled=0
+  while read -r kind name; do
     case $kind in
-      app) apps+="$(source_name "$name") $count, " ;;
+      apps) apps=$name ;;
       settings) settings=$name ;;
       removed) removed=$name ;;
       disabled) disabled=$name ;;
-      play) from_play=$name ;;
-      obtainium) obtainium=$name ;;
-      other) other=$name ;;
     esac
   done < <(awk '
     /^  # ==== / { part = $0 }
-    /^  android\.packages\.[A-Za-z0-9_-]+ = \[/ { src = $1; sub(/^android\.packages\./, "", src); next }
-    src != "" && /^    "/ { apps[src]++; next }
-    src != "" && /^  \];/ { src = ""; next }
-    /^  # From Google Play:/ { block = "play" }
-    /^  # From Obtainium:/ { block = "obtainium" }
-    /^  # Not found in/ { block = "other" }
-    /^  #   "/ { if (block != "") n[block]++; next }
-    /^$/ { block = "" }
+    part ~ /Apps you installed/ && /^  #   "/ { apps++ }
     part ~ /phone.s settings/ && /^  [a-z]/ { settings++ }
     /debloat = true;/ { removed++ }
     /enabled = false;/ { disabled++ }
-    END {
-      for (s in apps) printf "app %s %d\n", s, apps[s]
-      printf "settings %d\nremoved %d\ndisabled %d\n", settings, removed, disabled
-      for (b in n) printf "%s %d\n", b, n[b]
-    }' "$1")
+    END { printf "apps %d\nsettings %d\nremoved %d\ndisabled %d\n", apps, settings, removed, disabled }' "$1")
   say ""
   panel "What arcanix-config found"
-  if [[ -n $apps ]]; then kv "apps" "${apps%, }"; else kv "apps" "${c_d}none from the repositories it knows${c_r}"; fi
-  ((from_play == 0)) || kv "" "${c_warn}${from_play} from Google Play${c_r} ${c_d}(asked about next)${c_r}"
-  ((obtainium == 0)) || kv "" "${c_d}${obtainium} from Obtainium: comments in the config (each needs its releases' page)${c_r}"
-  ((other == 0)) || kv "" "${c_d}${other} found in no repository: comments in the config${c_r}"
+  kv "apps" "$apps you installed ${c_d}(left as they are: comments in the config)${c_r}"
   kv "settings" "$settings"
   kv "system apps" "$removed removed for you, $disabled disabled"
   panel_end
@@ -2658,7 +2447,7 @@ flow_build_config() {
   else
     menu "What should it do?" "switch|Build and apply|switch: the phone becomes what the config says" \
       "dry|Dry run|only show what a build would change; nothing changes" \
-      "update|Upgrade|build and apply with everything at its newest (indexes, releases, a flake's inputs)"
+      "update|Upgrade|build and apply with everything at its newest (a flake's inputs, nixpkgs)"
     case $PICKED in switch | dry | update) mode=$PICKED ;; *) return 1 ;; esac
   fi
   if [[ $where == phone && $mode != dry ]]; then
@@ -2723,7 +2512,7 @@ build_run() {
     step 3 4 "How"
     menu "What should it do?" "switch|Build and apply|switch: the phone becomes what its config says" \
       "dry|Dry run|only show what a build would change; nothing changes" \
-      "update|Upgrade|build and apply with everything at its newest (indexes, releases, a flake's inputs)"
+      "update|Upgrade|build and apply with everything at its newest (a flake's inputs, nixpkgs)"
     case $PICKED in switch | dry | update) mode=$PICKED ;; *) return 1 ;; esac
   fi
   case $mode in
@@ -2913,60 +2702,6 @@ done' | tr -d '\r' || true)"
   else ok "The phone has generation $n's config again (now as generation ${PHONE_GEN:-?})."; fi
 }
 
-flow_play() {
-  local p dir token account="" stage
-  FLOW="Google Play sign-in"
-  need curl "curl, which asks Google for the account's token"
-  step 1 3 "Where the token goes"
-  note "A Google account's token lets the phone download the config's Google Play apps with no sign-in on it. It acts as the account itself: it is kept next to the config's file, readable by you alone, and goes to the phone with each build." 4
-  ask "The config (a file, or its folder)" "${CONFIG_PATH:-$PWD}" "$(pretty "${CONFIG_PATH:-$PWD}")"
-  p="$(full_path "$ANSWER")"
-  CFG_FILE="" CFG_NAME=""
-  if [[ -e $p ]] && resolve_config "$p"; then
-    CONFIG_PATH=$p
-    save_state
-    remember_config "$p"
-    dir=$CFG_DIR
-  else
-    # No config there yet: the token alone, for one to come.
-    [[ ! -f $p ]] || p="$(dirname "$p")"
-    dir=$p
-  fi
-  mkdir -p "$dir"
-  token=$dir/google-play.token
-  step 2 3 "Sign in"
-  note "A window with Google's own sign-in page opens (or your browser, with steps to follow). Better an account of its own: Google may block one that downloads with an unofficial client." 4
-  say ""
-  in_step=1
-  play_sign_in "$token" || die "the sign-in did not finish (why is above)"
-  account=$PLAY_ACCOUNT
-  ok "Signed in to Google Play${account:+ as $account}: the token is in $(pretty "$token"), readable by you alone."
-  if git -C "$dir" rev-parse --show-toplevel > /dev/null 2>&1; then
-    warn "The folder is in git: keep google-play.token out of a repository others can read (a flake there sees it only once git tracks it)."
-  fi
-  step 3 3 "In the config"
-  if [[ -z $CFG_FILE ]]; then
-    note "There is no config's file there to put it in: one takes it with android.playstore.tokenFile = ./google-play.token;" 4
-    return 0
-  fi
-  stage_for "$CFG_FILE"
-  stage=$STAGE
-  cp "$CFG_FILE" "$stage"
-  look_options "$stage" || return 1
-  plan_reset
-  MAKE_FLAKE=0 PLAY_LIST=0
-  editable "android playstore tokenFile" set || return 1
-  plan_set "android playstore tokenFile" ./google-play.token "secret: no sign-in on the phone" "Google Play's token: ./google-play.token"
-  if [[ -n $account ]] && editable "android playstore account" set; then
-    plan_set "android playstore account" "$(nix_str "$account")" "builds stop if another account is signed in" "Google Play's account: $account"
-  fi
-  apply_plan "$stage" "$WORK/after.nix" || return 1
-  if cmp -s "$CFG_FILE" "$WORK/after.nix"; then ok "The config has it already."; return 0; fi
-  review "$CFG_FILE" "$WORK/after.nix"
-  confirm "Put it in the config?" y || return 1
-  write_config "$WORK/after.nix" "$CFG_FILE"
-}
-
 # --- The menu.
 main_screen() {
   banner
@@ -2974,8 +2709,7 @@ main_screen() {
   config_row
   local tools=""
   tools+="adb $(command -v adb > /dev/null && yes_mark yes || yes_mark no)  "
-  tools+="nix $(command -v nix > /dev/null && yes_mark yes || yes_mark no)  "
-  tools+="curl $(command -v curl > /dev/null && yes_mark yes || yes_mark no)"
+  tools+="nix $(command -v nix > /dev/null && yes_mark yes || yes_mark no)"
   kv "Here" "$tools"
   say ""
 }
@@ -3000,7 +2734,6 @@ if [[ $action != menu ]]; then
     edit) (flow_edit) || status=$? ;;
     build) (flow_build) || status=$? ;;
     generations) (flow_generations) || status=$? ;;
-    play) (flow_play) || status=$? ;;
   esac
   exit "$status"
 fi
@@ -3012,7 +2745,6 @@ while :; do
     "edit|Change a config|updates, access, services, backups: answer the questions again" \
     "build|Build a config on a phone|apply it, built here or on the phone; or a dry run first" \
     "generations|Generations|the phone's builds so far; go back to an earlier one" \
-    "play|Google Play sign-in|a token for the config, so the phone needs no sign-in" \
     "phone|Pick the phone|another phone, or one over the network" \
     "config|Pick the config|a file of any name, or a folder with one"
   case $PICKED in
@@ -3020,7 +2752,6 @@ while :; do
     edit) run_step flow_edit ;;
     build) run_step flow_build ;;
     generations) run_step flow_generations ;;
-    play) run_step flow_play ;;
     phone) in_step=1; (pick_phone) || true; in_step=0; load_state ;;
     config) in_step=1; (pick_config "The config (a file, or its folder)" "${CONFIG_PATH:-$PWD}") || pause; in_step=0; load_state ;;
     back) break ;;

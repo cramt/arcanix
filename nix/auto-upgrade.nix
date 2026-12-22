@@ -60,7 +60,7 @@ in
       type = types.bool;
       default = true;
       description = ''
-        As on NixOS: everything at its newest (a flake's inputs, the phone's nixpkgs, the repositories' indexes), as the
+        As on NixOS: everything at its newest (a flake's inputs, the phone's nixpkgs), as the
         app's Upgrade; false: the config built again as it is locked (flake.lock), as the app's Build.
       '';
     };

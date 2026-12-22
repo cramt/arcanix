@@ -18,13 +18,13 @@ backups, all from one `configuration.nix`.
 
 This project aims to close the gap between Android and Nix. You can install NixOS on a phone, but it does
 not support every phone. Nix-on-Droid, on the other hand, does not have the permissions needed to manage
-Android itself. What I found missing: a native app backup system driven by the config, installing apps from
-F-Droid-like repositories from a config, stable background services and scripts, app settings, and more. Arcanix
-is built to cover all of these.
+Android itself. What I found missing: a native app backup system driven by the config, installing apps pinned
+by the config, stable background services and scripts, app settings, and more. Arcanix is built to cover all of
+these, as close to how NixOS and nix-darwin do things as a phone allows.
 
 ## FEATURES
 - Smart Backup: if new version of apk exist, it backups apk. Checks data changes of apps, if data changes, auto backups.
-- Smart app install: Installs from play store, fdroid, obtanium and other fdroid stores. With option, it installs apks from backup with data in build, if only new version of that app exist, it installs from store.
+- Pinned app install: each app is an APK from Nix (a `fetchurl` with its hash, or a build), so a config always installs the same thing. With option, a build brings an app's data back from its backup.
 - Backup Options: You can backup to remote device and restore from there. Imagine that, you don't have any data in your phone, just building nix system from github, and all your data comes from your server and being built. 
 - Background services those run stable in background and start automaticly on boot: Tailscale, ssh, adb, caldav, ntfy, snapcast, snapclient and custom services like nixos does. Best way is that, option syntax is same with nixos. So one service file will run in both device. But careful about arm based packages. 
 - Packages of nixos: Run nix-shell commands, install packages via config, use the terminal with your way just like nix-on-droid.
@@ -33,10 +33,8 @@ is built to cover all of these.
 
 ## What It Manages
 
-- [Apps](https://cramt.github.io/arcanix/docs.html#apps) from F-Droid-style repositories, developers'
-  releases (GitHub, GitLab, Codeberg) and [Google Play](https://cramt.github.io/arcanix/docs.html#google-play)
-- [Apps from Nix](https://cramt.github.io/arcanix/docs.html#nix-apks): an APK that is a Nix package (a
-  `fetchurl` of a release, a build of the app, or a file next to the config), pinned like the rest of the config
+- [Apps](https://cramt.github.io/arcanix/docs.html#nix-apks): each an APK that is a Nix package (a `fetchurl`
+  of a release, a build of the app, or a file next to the config), pinned like the rest of the config
 - [App settings](https://cramt.github.io/arcanix/docs.html#app-settings) and
   [system settings](https://cramt.github.io/arcanix/docs.html#system-settings)
 - [Packages and a terminal](https://cramt.github.io/arcanix/docs.html#packages), users and
@@ -64,66 +62,24 @@ is built to cover all of these.
 
 ## Examples
 
-Adding something is one name in a list. An app's package name is in its store page's address
-(`f-droid.org/packages/com.termux`, `play.google.com/store/apps/details?id=com.whatsapp`):
+Apps are APKs from Nix, pinned like everything else: the phone gets exactly that APK, and a new one in the config
+is the update. Apps you install by hand are left alone (unless `android.strict` is on):
 
 ```nix
 { pkgs, ... }: {
-  # F-Droid: package names as they are, after "with pkgs.fdroid;"
-  android.packages.fdroid = with pkgs.fdroid; [
-    com.termux                    # Termux
-    org.schabi.newpipe            # NewPipe
-    de.danoeh.antennapod          # AntennaPod
-    org.videolan.vlc              # VLC
-    org.mozilla.fennec_fdroid     # Fennec (Firefox)
-    com.aurora.store              # Aurora Store
-  ];
-
-  # Google Play: package names in quotes
-  android.packages.playstore = [
-    "com.whatsapp"                # WhatsApp
-    "org.telegram.messenger"      # Telegram
-    "com.spotify.music"           # Spotify
-    "com.instagram.android"       # Instagram
-    "com.discord"                 # Discord
-    "com.duolingo"                # Duolingo
+  android.packages = [
+    {
+      id = "org.woheller69.level";
+      apk = pkgs.fetchurl {
+        url = "https://f-droid.org/repo/org.woheller69.level_35.apk";
+        sha256 = "fbe2fa19b05adc4d1335f7a2456c138b8483b643746c45dee6c6fb14ca7a6db8";
+      };
+    }
+    { id = "com.example.app"; apk = ./app.apk; }   # a file next to the config
   ];
 
   # Linux programs from nixpkgs, for the terminal and services
   environment.systemPackages = with pkgs; [ htop git vim rsync python3 ffmpeg ];
-}
-```
-
-Apps from F-Droid and other F-Droid-style repositories:
-
-```nix
-{ pkgs, ... }: {
-  # f-droid.org is always there, as "fdroid"
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];
-
-  # Another repository: a name you choose, and its address with its key
-  android.repos.izzyondroid.url =
-    "https://apt.izzysoft.de/fdroid/repo?fingerprint=3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A";
-  android.packages.izzyondroid = with pkgs.izzyondroid; [ at.bitfire.davdroid ];
-
-  # Updates installed by themselves (every 6 hours, on Wi-Fi); false only notifies
-  android.settings.repo.fdroid.autoupdatePackages = true;
-
-  # The update check on mobile data too (Wi-Fi only by default); joining a network checks at once
-  android.updates.onlyOnUnmetered = false;
-}
-```
-
-Apps from Google Play, downloaded by the phone itself (no Play Store or GApps needed; sign in once in the app:
-⋮ → Google Play account):
-
-```nix
-{
-  android.packages.playstore = [ "com.whatsapp" "org.telegram.messenger" ];
-
-  android.playstore.account = "you@gmail.com";        # optional: builds stop if another account is signed in
-  android.playstore.tokenFile = ./google-play.token;  # optional: no sign-in on the phone needed
-  android.settings.repo.playstore.autoupdatePackages = true;
 }
 ```
 
@@ -232,11 +188,9 @@ nix run github:cramt/arcanix#arcanix
 ```
 
 - **Make a config from a phone**: pick a phone adb sees (over USB, or the network); arcanix reads its apps and
-  settings, then asks about what a phone cannot tell: app updates (enable, disable or skip, for each source too),
-  updates on mobile data, a daily rebuild, adb over the network, this computer's adb and SSH keys, SSH, Tailscale,
-  ntfy, CalDAV, Syncthing, backups, Nix packages (each looked up first: built for 64-bit ARM, and in cache.nixos.org),
-  a Google Play sign-in for the account's token (it says whether the phone has an account signed in, which its Google
-  Play apps need otherwise), and a flake.nix too. A phone that runs a config of Arcanix's already is told about: one
+  settings, then asks about what a phone cannot tell: Arcanix's update check on mobile data, a daily rebuild, adb
+  over the network, this computer's adb and SSH keys, SSH, Tailscale, ntfy, CalDAV, Syncthing, backups, Nix packages
+  (each looked up first: built for 64-bit ARM, and in cache.nixos.org), and a flake.nix too. A phone that runs a config of Arcanix's already is told about: one
   made from the phone has its apps and settings, not that config's services and secrets.
 - **Change a config**: the same questions about a config you have: its file, of any name (configuration.nix, or a
   host's default.nix in a flake with other machines and shared modules), or its folder. Each shows what the config
@@ -251,13 +205,12 @@ nix run github:cramt/arcanix#arcanix
   builds its own config, the one its app's Config picked. A dry run shows what would change.
 - **Generations**: the phone's builds so far, each with the config it was built from (and the computer, for one
   built on a computer), and going back to one.
-- **Google Play sign-in**: a token for the config, so the phone needs no sign-in.
 
 The phone's panel says which config its generation was built from, and which one the phone's own builds read (the
 app's Build, and a daily rebuild): after a build on a computer they are not the same, and the question about the daily
 rebuild says what it would build.
 
-The same steps without questions, for scripts: `arcanix-config create`, `arcanix-rebuild switch` and `arcanix-play-login`
+The same steps without questions, for scripts: `arcanix-config create` and `arcanix-rebuild switch`
 (`nix run github:cramt/arcanix#<name> -- --help`).
 
 ## Issues
@@ -277,5 +230,5 @@ up reaction to it instead of opening a new one. Security problems should be repo
 ## License
 
 [GPL-3.0](LICENSE). Arcanix includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options
-(MIT), DAVx⁵'s synctools (GPL-3.0) and dav4jvm (MPL 2.0) for the calendar and contacts sync, ships Nix
-(LGPL 2.1) and uses Aurora OSS's gplayapi (GPL-3.0) for Google Play; see [NOTICE](NOTICE).
+(MIT), DAVx⁵'s synctools (GPL-3.0) and dav4jvm (MPL 2.0) for the calendar and contacts sync, and ships Nix
+(LGPL 2.1); see [NOTICE](NOTICE).

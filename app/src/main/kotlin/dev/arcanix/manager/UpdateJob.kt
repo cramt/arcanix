@@ -12,9 +12,8 @@ import android.util.Log
  * The periodic update check: every 6 hours, with the battery not low, the module's update.sh runs as root in auto
  * mode. The module decides whether it checks now (on Wi-Fi, or on mobile data too with the config's
  * android.updates.onlyOnUnmetered = false; not within an hour of its last check), and its network watch checks as soon
- * as the phone joins such a network: so the job waits for no network itself. It installs the updates when the config's
- * android.settings.repo.<repo>.autoupdatePackages is true, and else only tells; its notifications come through
- * EventsReceiver. The job only starts it, so a long update does not hit the time a job may take.
+ * as the phone joins such a network: so the job waits for no network itself. It looks for a newer Arcanix, which it
+ * tells of; its notifications come through EventsReceiver. The job only starts it.
  */
 class UpdateJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {

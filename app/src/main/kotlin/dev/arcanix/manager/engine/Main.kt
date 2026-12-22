@@ -12,15 +12,10 @@ import kotlin.system.exitProcess
  * The module's engine, run as root by its scripts through app_process, from the app's APK:
  *   CLASSPATH=app.apk app_process /system/bin dev.arcanix.manager.engine.Main <command>
  * Commands:
- *   index [--force] <file>        brings the indexes of the repositories in <file> (android.repos) up to date
- *                                 (once a day, or now with --force), and when it is a profile, the releases of its
- *                                 apps from releases (android.packages.obtainium) and what Google Play has of its
- *                                 apps from there (android.packages.playstore) too
- *   apply <profile> [--dry-run] [--force] [--secrets=<folder>]
+ *   apply <profile> [--dry-run] [--secrets=<folder>]
  *                                 makes the apps, their settings, the debloat, the system settings, the secrets and the
- *                                 services match the profile (with --dry-run: only plans and checks; with --force, the
- *                                 releases are asked for again even when new enough; --secrets: the folder of the
- *                                 secrets a PC sent with it, arcanix-rebuild's)
+ *                                 services match the profile (with --dry-run: only plans and checks; --secrets: the
+ *                                 folder of the secrets a PC sent with it, arcanix-rebuild's)
  *   paths <profile> [--derivations | --kept]
  *                                 prints the store paths the profile needs (its android.storePaths), one a line, for
  *                                 the module to fetch from cache.nixos.org before applying it; with --derivations, how
@@ -46,9 +41,6 @@ import kotlin.system.exitProcess
  *                                 LineageOS) this phone can have
  *   restore                       brings back the apps it removed, gives back every app and system setting the module
  *                                 changed (adb's too), stops the services, and removes the apps it installed
- *   updates                       lists the updates of the config's apps (and writes updates.json for the app)
- *   update [--auto] [apps...]     installs them, all or the ones named (with --auto: only for the repositories whose
- *                                 android.settings.repo.<repo>.autoupdatePackages is true)
  *   update-due                    whether the phone's own update check (update.sh auto, from the app's job or the
  *                                 network watch) runs now: the phone unlocked since it started, on a network
  *                                 android.updates.onlyOnUnmetered lets it use, with the battery not low, not within an
@@ -57,11 +49,6 @@ import kotlin.system.exitProcess
  *                                 phone has just joined a network the check may use, starts it (see Updates.watch)
  *   self-update [--install]       looks for a newer Arcanix (the module's update.json), or installs it once it is
  *                                 checked (Arcanix's module, newer, its app signed with the installed app's key)
- *   playstore-login               signs the phone in to Google Play with an account: reads its email address and the
- *                                 oauth_token of Google's sign-in page, one a line (the app's Google Play account)
- *   playstore-logout              signs it out again: Google Play's apps then come with no account
- *   playstore <apps...> [--files] what Google Play has of the apps for this phone (version, size, libraries) and what a
- *                                 build would do with each; with --files, where their files are now
  *   backup [--auto] [--parts=<parts>] [apps or folders...]
  *                                 backs up the last build's apps and folders (android.backup), all or the ones named,
  *                                 which may be any installed app or folder (with --auto: the ones that are due, as the
@@ -116,14 +103,12 @@ object Main {
             moveOldFiles()
             val files = args.drop(1).filter { !it.startsWith("--") }
             when (args.firstOrNull()) {
-                "index" -> index(File(files.firstOrNull() ?: usage()), force = "--force" in args)
                 "apply" -> {
                     val profile = File(files.firstOrNull() ?: usage())
                     val incoming = args.firstOrNull { it.startsWith("--secrets=") }?.let { File(it.removePrefix("--secrets=")) }
-                    Apply(FDroid.of(JSONObject(profile.readText()), data), data, incoming)
-                        .run(profile, dryRun = "--dry-run" in args, force = "--force" in args)
+                    Apply(data, incoming).run(profile, dryRun = "--dry-run" in args)
                 }
-                "restore" -> Apply(emptyMap(), data).restore()
+                "restore" -> Apply(data).restore()
                 "support" -> SystemSettings(data).report().let { 0 }
                 "dns-update" -> Etc.writeDns(data).let { changed -> if (changed) Out.line("✔ DNS servers: ${File(data, "etc/resolv.conf").readText().lines().filter { it.isNotBlank() }.joinToString(", ") { it.removePrefix("nameserver ") }}"); 0 }
                 "dns" -> Device.dnsServers().ifEmpty { throw Stop("no network with DNS servers: is the phone online?") }
@@ -171,14 +156,9 @@ object Main {
                         println(builders.getString("ssh"))
                         print(builders.getString("machines"))
                     }.let { 0 }
-                "updates" -> Updates(data).check()
-                "update" -> Updates(data).update(files, auto = "--auto" in args)
                 "update-due" -> Updates(data).due()
                 "update-network" -> Updates(data).joined()
                 "self-update" -> SelfUpdate(data).let { if ("--install" in args) it.install() else it.check() }
-                "playstore-login" -> PlayStore.login(data, System.`in`)
-                "playstore-logout" -> PlayStore.logout(data)
-                "playstore" -> PlayStore.show(data, files, files = "--files" in args)
                 "backup" -> backups().run(files, auto = "--auto" in args, parts = option(args, "parts")?.split(',')?.filter { it.isNotBlank() })
                 "backups" -> if ("--json" in args) json { Backup.ofLastBuild(data)?.listJson(files.firstOrNull()) } else backups().list(files.firstOrNull())
                 "backup-status" -> if ("--json" in args) json { Backup.ofLastBuild(data)?.statusJson() } else backups().status()
@@ -244,44 +224,10 @@ object Main {
     }
 
     /**
-     * Each repository's index, one after another, then the releases of the apps from releases and what Google Play has
-     * of its apps (a profile has them; the repositories a build evaluates first do not); one that cannot be had does not
-     * keep the others from coming.
-     */
-    private fun index(file: File, force: Boolean): Int {
-        val json = JSONObject(file.readText())
-        val android = json.optJSONObject("android")
-        var failed = 0
-        for (repo in FDroid.of(json, data).values) {
-            try {
-                repo.refresh(force)
-            } catch (e: Exception) {
-                Out.line("✘ ${repo.name}: ${e.message}")
-                failed++
-            }
-        }
-        val releases = Releases(data)
-        for (app in android?.let { Releases.apps(it) } ?: emptyList()) {
-            try {
-                releases.refresh(app, force)
-            } catch (e: Exception) {
-                Out.line("✘ ${Releases.NAME}: ${app.id}: ${e.message}")
-                failed++
-            }
-        }
-        try {
-            android?.let { PlayStore(data, it).refresh(PlayStore.apps(it), force) }
-        } catch (e: Exception) {
-            Out.line("✘ ${PlayStore.NAME}: ${e.message}")
-            failed++
-        }
-        return if (failed == 0) 0 else 1
-    }
-
-    /**
-     * The files of a module from before custom repositories: f-droid.org's index in fdroid/ goes to repos/fdroid/
-     * (marked as fetched from f-droid.org with its key), and the list of apps the module installed and their
-     * versions are kept for all repositories, next to it.
+     * The files of an older module. Apps from F-Droid repositories, releases and Google Play are gone: their indexes,
+     * caches and Google Play token go, and the apps they installed are no longer the module's (owned), so they stay on
+     * the phone as the user's rather than being removed as having left the config. Only the last build's Nix APKs stay
+     * owned. Runs once: it goes with repos/.
      */
     private fun moveOldFiles() {
         // Arcanix is a fork of Nixup (once Seraph, and Andronix before that); its module's install takes their data over, and so does
@@ -292,15 +238,14 @@ object Main {
         }
         val andronix = File("/data/adb/andronix")
         if (!data.exists() && andronix.isDirectory) andronix.renameTo(data)
-        val old = File(data, "fdroid")
-        if (!old.isDirectory) return
-        File(old, "owned").takeIf { it.isFile }?.renameTo(File(data, "owned"))
-        File(old, "resolved.json").takeIf { it.isFile }?.renameTo(File(data, "resolved.json"))
-        File(old, "state.json").takeIf { it.isFile }?.let { state ->
-            state.writeText(JSONObject(state.readText()).put("url", FDroid.OFFICIAL_URL).put("fingerprint", FDroid.OFFICIAL_FINGERPRINT).toString())
-        }
-        val repos = File(data, "repos").apply { mkdirs() }
-        if (!old.renameTo(File(repos, "fdroid"))) old.deleteRecursively()
+        val repos = File(data, "repos")
+        val fdroid = File(data, "fdroid")
+        if (!repos.exists() && !fdroid.exists()) return
+        File(fdroid, "owned").takeIf { it.isFile }?.renameTo(File(data, "owned"))
+        val nixApks = runCatching { JSONObject(File(data, "profile.json").readText()).optJSONObject("android")?.optJSONObject("nixApks")?.keys()?.asSequence()?.toSet() }
+            .getOrNull().orEmpty()
+        Installer(data).run { writeOwned(readOwned().filter { it in nixApks }) }
+        listOf(File(data, "secrets/google-play"), File(data, "updates.json"), File(data, "cache"), fdroid, repos).forEach { it.deleteRecursively() }
     }
 
     private fun backups(): Backup = Backup.ofLastBuild(data)
@@ -336,5 +281,5 @@ object Main {
     private fun option(args: Array<String>, name: String): String? = args.firstOrNull { it.startsWith("--$name=") }?.removePrefix("--$name=")
 
     private fun usage(): Nothing =
-        throw Stop("usage: index [--force] <file> | apply <profile.json> [--dry-run] [--force] [--secrets=<folder>] | paths <profile.json> | builders <profile.json> | secrets <file> <folder> [--store=<root>] | restore | support | dns | etc | services | updates | update [--auto] [apps...] | update-due | update-network | self-update [--install] | playstore-login | playstore-logout | playstore <apps...> [--files] | backup [--auto] [--parts=<parts>] [apps or folders...] | backups [app or folder] [--json] | backup-status [--json] | backup-restore <app or folder> [snapshot] [--parts=<parts>] [--to=<folder>] | backup-parts <app> <snapshot> | restic <arguments...> | units [--json] | dns-update | unit <start|stop|restart> <name> | timer-next <timer> | timer-fire <timer> | path-fire <path unit> | calendar <expression> [--count=<n>] [--after=<epoch seconds>] | audio-out [--format=<rate:bits:channels>] [--latency-file=<file>] | ntfy <settings>")
+        throw Stop("usage: apply <profile.json> [--dry-run] [--secrets=<folder>] | paths <profile.json> | builders <profile.json> | secrets <file> <folder> [--store=<root>] | restore | support | dns | etc | services | update-due | update-network | self-update [--install] | backup [--auto] [--parts=<parts>] [apps or folders...] | backups [app or folder] [--json] | backup-status [--json] | backup-restore <app or folder> [snapshot] [--parts=<parts>] [--to=<folder>] | backup-parts <app> <snapshot> | restic <arguments...> | units [--json] | dns-update | unit <start|stop|restart> <name> | timer-next <timer> | timer-fire <timer> | path-fire <path unit> | calendar <expression> [--count=<n>] [--after=<epoch seconds>] | audio-out [--format=<rate:bits:channels>] [--latency-file=<file>] | ntfy <settings>")
 }

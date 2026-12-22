@@ -4,10 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
-import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -15,9 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.os.PersistableBundle
 import android.provider.DocumentsContract
-import android.provider.MediaStore
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -35,18 +29,16 @@ import android.widget.Toast
 import android.widget.Toolbar
 import dev.arcanix.manager.terminal.TerminalActivity
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * Five tabs, in a bar at the bottom (Updates with a count of the updates waiting, Logs of the last day's problems), and
- * a menu with the terminal (see [TerminalActivity]), the Google Play account (see [GoogleSignInActivity]), the
- * notifications' settings, freeing up space, what the phone supports, and about.
+ * a menu with the terminal (see [TerminalActivity]), the notifications' settings, freeing up space, what the phone supports, and about.
  * Build: the config to build (see [ConfigSource]): a file picked wherever the user keeps it, a new one made from the
  * module's default, a git repository cloned onto the phone (pulled, cloned again: the module's git.sh), or a flake's
  * address typed in; built with the module's build.sh (as root), or only tried (a dry run), or built with everything at
  * its newest (upgrade); its folder opened; and the generations, to go back to one.
- * Updates: the config's apps that have a newer version, checked and installed with the module's update.sh, found by
- * name with its search box. Backups: see [BackupsPane]. Services: see [ServicesPane]. Logs: see [LogsPane].
+ * Updates: a newer Arcanix, checked and installed with the module's update.sh (the config's apps update with the config:
+ * a new APK in it). Backups: see [BackupsPane]. Services: see [ServicesPane]. Logs: see [LogsPane].
  */
 class MainActivity : Activity() {
     private lateinit var runner: Runner
@@ -71,23 +63,14 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var updatesStatus: TextView
     private lateinit var checkUpdates: Button
-    private lateinit var updateAll: Button
-    private lateinit var updatesList: LinearLayout
     private lateinit var updatesOutput: TextView
     private lateinit var updatesScroll: ScrollView
     private lateinit var arcanixUpdate: View
     private lateinit var arcanixUpdateText: TextView
     private lateinit var arcanixUpdateInstall: Button
-    /** The Update buttons of the updates' rows, which wait while a script runs. */
-    private val updateButtons = mutableListOf<Button>()
     private var tab = 0
     private var currentSource: String? = null
     private var builtOn: String? = null
-    /** The last check's results (updates.json), and what the Updates tab's search box has. */
-    private var updatesSaved = ""
-    private var updatesQuery = ""
-    /** The updates waiting, counted on the Updates tab: the config's apps, and Arcanix itself. */
-    private var appUpdates = 0
     private var arcanixNewer = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,8 +83,6 @@ class MainActivity : Activity() {
         scroll = findViewById(R.id.scroll)
         updatesStatus = findViewById(R.id.updates_status)
         checkUpdates = findViewById(R.id.check_updates)
-        updateAll = findViewById(R.id.update_all)
-        updatesList = findViewById(R.id.updates_list)
         updatesOutput = findViewById(R.id.updates_output)
         updatesScroll = findViewById(R.id.updates_scroll)
         arcanixUpdate = findViewById(R.id.arcanix_update)
@@ -150,11 +131,6 @@ class MainActivity : Activity() {
         loadState()
         checkUpdates.setOnClickListener {
             runner.run(Root.MODULE + "sh \$d/update.sh app check 2>&1", getString(R.string.checking), updatesOutput, updatesScroll) { loadUpdates() }
-        }
-        updateAll.setOnClickListener { update(emptyList()) }
-        Ui.onSearch(findViewById(R.id.updates_search)) {
-            updatesQuery = it
-            if (updatesSaved.isNotEmpty()) showUpdates(updatesSaved)
         }
         fitSystemBars(findViewById(R.id.root), findViewById(R.id.tab_bar))
 
@@ -238,16 +214,14 @@ class MainActivity : Activity() {
         configButtons.forEach { it.isEnabled = !on }
         gitButtons.forEach { it.isEnabled = !on }
         checkUpdates.isEnabled = !on
-        updateAll.isEnabled = !on
         arcanixUpdateInstall.isEnabled = !on
-        updateButtons.forEach { it.isEnabled = !on }
         backups.setRunning(on)
         services.setRunning(on)
     }
 
-    /** The count on the Updates tab: the config's apps with a newer version, and Arcanix itself. */
+    /** The count on the Updates tab: a newer Arcanix. */
     private fun countUpdates() {
-        val count = appUpdates + if (arcanixNewer) 1 else 0
+        val count = if (arcanixNewer) 1 else 0
         tabs[1].first.count(count, R.color.badge_news, resources.getQuantityString(R.plurals.tab_updates_count, count, count))
     }
 
@@ -266,7 +240,6 @@ class MainActivity : Activity() {
         when (item.itemId) {
             // The terminal, in its own task: the app of its own the home screen has, not a screen of Arcanix's.
             R.id.menu_terminal -> startActivity(Intent(this, TerminalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            R.id.menu_play_account -> playAccount()
             R.id.menu_specialisations -> specialisations()
             R.id.menu_notifications -> startActivity(
                 Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
@@ -312,7 +285,7 @@ class MainActivity : Activity() {
     /**
      * The config a build reads (as the module's config_source finds it, so a phone set up before it could be picked
      * shows its own), and the last build's: when it was made, from what and where. With them, in the same read as root
-     * (at the start, and after each build), what the tabs' counts need: the last update check's results and the
+     * (at the start, and after each build), what the tabs' counts need: the last update check's result and the
      * journal.
      */
     private fun loadState() {
@@ -330,10 +303,9 @@ class MainActivity : Activity() {
             val values = parts[0].lineSequence().mapNotNull { line -> line.indexOf('=').takeIf { it > 0 }?.let { line.substring(0, it) to line.substring(it + 1) } }.toMap()
             showSource(values["source"].orEmpty(), values["generation"].orEmpty(), values["built"].orEmpty(), values["on"].orEmpty(), (values["time"]?.trim()?.toLongOrNull() ?: 0L) * 1000)
             showClone(values["git"]?.let { runCatching { JSONObject(it) }.getOrNull() }?.takeIf { it.optBoolean("clone") })
-            if (parts.size == 4) {
-                showUpdates(parts[1].trim())
-                showArcanixUpdate(parts[2].trim())
-                logs.take(exit, parts[3])
+            if (parts.size == 3) {
+                showArcanixUpdate(parts[1].trim())
+                logs.take(exit, parts[2])
             }
         }
     }
@@ -506,7 +478,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Upgrade: a build with the app lists, releases and a flake's inputs at their newest (build.sh update). */
+    /** Upgrade: a build with a flake's inputs at their newest (build.sh update). */
     private fun upgrade() {
         AlertDialog.Builder(this)
             .setTitle(R.string.upgrade_title)
@@ -617,7 +589,6 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data == null) return
-        if (requestCode == PLAY_SIGN_IN) return playSignedIn(data)
         val uri = data.data ?: return
         when (requestCode) {
             PICK_FILE -> savePicked(uri)
@@ -701,138 +672,11 @@ class MainActivity : Activity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
-    // --- The Google Play account, which android.packages.playstore's apps come with (see GoogleSignInActivity).
-
-    /** Who is signed in to Google Play on the phone (the module keeps the account where root alone reads it), with Sign in, its token, and Sign out. */
-    private fun playAccount() {
-        runner.read("head -n 1 $PLAY_ACCOUNT 2>/dev/null") { exit, said ->
-            if (exit == null) return@read toast(getString(R.string.no_root))
-            val email = said.trim().takeIf { it.contains('@') }
-            val dialog = AlertDialog.Builder(this).setTitle(R.string.menu_play_account).setNegativeButton(R.string.close, null)
-            if (email == null) {
-                dialog.setMessage(R.string.play_account_none).setPositiveButton(R.string.play_sign_in) { _, _ -> signInToPlay() }
-            } else {
-                dialog.setMessage(getString(R.string.play_account_signed_in, email))
-                    .setPositiveButton(R.string.play_show_token) { _, _ -> readPlayToken(getString(R.string.play_token_title)) }
-                    .setNeutralButton(R.string.play_sign_out) { _, _ -> signOutOfPlay(email) }
-            }
-            dialog.show()
-        }
-    }
-
-    private fun signInToPlay() = startForResult(Intent(this, GoogleSignInActivity::class.java), PLAY_SIGN_IN)
-
-    /**
-     * The sign-in page's token goes to the engine through its input (never in a command), which keeps the account's
-     * lasting one; signed in, that one is shown, for a config on a PC.
-     */
-    private fun playSignedIn(data: Intent) {
-        val email = data.getStringExtra(GoogleSignInActivity.EXTRA_EMAIL).orEmpty()
-        val token = data.getStringExtra(GoogleSignInActivity.EXTRA_TOKEN) ?: return
-        val waiting = Toast.makeText(this, R.string.play_signing_in, Toast.LENGTH_LONG).apply { show() }
-        runner.read(Root.ENGINE + "playstore-login 2>&1", input = "$email\n$token\n") { exit, said ->
-            waiting.cancel()
-            if (exit == 0) return@read readPlayToken(Runner.lastLine(said).removePrefix("✔ "))
-            val text = if (exit == null) getString(R.string.no_root) else getString(R.string.play_sign_in_failed, Runner.lastLine(said))
-            AlertDialog.Builder(this).setTitle(R.string.menu_play_account).setMessage(text).setPositiveButton(R.string.close, null).show()
-        }
-    }
-
-    /** The account the phone keeps (its email address, then its token, which root alone reads), shown under [title]. */
-    private fun readPlayToken(title: String) {
-        runner.read("cat $PLAY_ACCOUNT") { exit, said ->
-            val lines = said.lines().map { it.trim() }
-            if (exit != 0 || lines.size < 2 || !lines[0].contains('@') || lines[1].isEmpty()) {
-                return@read toast(getString(R.string.play_token_unreadable, if (exit == null) getString(R.string.no_root) else Runner.lastLine(said)))
-            }
-            showPlayToken(title, lines[0], lines[1])
-        }
-    }
-
-    /**
-     * The account's token, for a config on a PC (android.playstore.tokenFile, which each build puts on the phone), with the
-     * lines that use it: copied (marked private, so Android's clipboard preview hides it) or saved to Download.
-     */
-    private fun showPlayToken(title: String, email: String, token: String) {
-        val pad = Ui.dp(this, 20)
-        fun code(text: String) = TextView(this).apply {
-            this.text = text
-            typeface = Typeface.MONOSPACE
-            textSize = 12f
-            setTextIsSelectable(true)
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad, 0)
-            addView(Ui.note(this@MainActivity, getString(R.string.play_token_message, email)))
-            addView(code(token))
-            addView(Ui.note(this@MainActivity, getString(R.string.play_token_config)))
-            addView(code("android.playstore.account = \"$email\";\nandroid.playstore.tokenFile = ./$PLAY_TOKEN_FILE;"))
-        }
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton(R.string.copy) { _, _ ->
-                val clip = ClipData.newPlainText(getString(R.string.play_token_title), token)
-                clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                toast(getString(R.string.play_token_copied))
-            }
-            .setNeutralButton(R.string.play_token_save) { _, _ -> savePlayToken(token) }
-            .setNegativeButton(R.string.close, null)
-            .show()
-    }
-
-    /** The token in Download/google-play.token (Android numbers the name when one is there already). */
-    private fun savePlayToken(token: String) {
-        runner.background {
-            val saved = try {
-                val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, PLAY_TOKEN_FILE)
-                    // octet-stream: the name stays as it is (text/plain would add .txt).
-                    put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                }
-                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("no place in Download")
-                contentResolver.openOutputStream(uri, "w")?.use { it.write("$token\n".toByteArray()) } ?: throw IllegalStateException("cannot write it")
-                contentResolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)
-                    ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: PLAY_TOKEN_FILE
-            } catch (e: Exception) {
-                runOnUiThread { toast(getString(R.string.play_token_not_saved, e.message ?: e.javaClass.simpleName)) }
-                return@background
-            }
-            runOnUiThread { toast(getString(R.string.play_token_saved, saved)) }
-        }
-    }
-
-    private fun signOutOfPlay(email: String) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.play_sign_out_title)
-            .setMessage(getString(R.string.play_sign_out_message, email))
-            .setPositiveButton(R.string.play_sign_out) { _, _ ->
-                runner.read(Root.ENGINE + "playstore-logout 2>&1") { exit, said ->
-                    toast(if (exit == null) getString(R.string.no_root) else Runner.lastLine(said).removePrefix("✔ "))
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
     // --- Updates.
 
-    private fun update(ids: List<String>) {
-        // The names come from updates.json; only package names go into the command.
-        val apps = ids.filter { PACKAGE_NAME.matches(it) }.joinToString(" ")
-        runner.run(Root.MODULE + "sh \$d/update.sh app now $apps 2>&1", getString(R.string.updating), updatesOutput, updatesScroll) { loadUpdates() }
-    }
-
-    /** The last check's results (updates.json, and arcanix-update.json for Arcanix itself, kept by the module), read as root. */
+    /** The last check's result (arcanix-update.json, kept by the module), read as root. */
     private fun loadUpdates() {
-        runner.read(UPDATES) { _, said ->
-            showUpdates(said.substringBefore(SPLIT).trim())
-            showArcanixUpdate(said.substringAfter(SPLIT, "").trim())
-        }
+        runner.read(UPDATES) { _, said -> showArcanixUpdate(said.trim()) }
     }
 
     /** A newer Arcanix, with its Install button: asked first, and installed with the module's update.sh (self-install). */
@@ -841,6 +685,8 @@ class MainActivity : Activity() {
         val latest = json?.optJSONObject("latest")
         arcanixNewer = json != null && latest != null && json.optBoolean("newer")
         countUpdates()
+        updatesStatus.text = if (json == null) getString(R.string.updates_not_checked)
+            else getString(R.string.updates_status, Ui.date(json.optLong("checked")), json.optString("version"))
         if (json == null || latest == null || !arcanixNewer) {
             arcanixUpdate.visibility = View.GONE
             return
@@ -868,60 +714,6 @@ class MainActivity : Activity() {
             }
             dialog.show()
         }
-    }
-
-    /**
-     * The updates of the last check, those with what the search box has (an app's name, package or repository): each
-     * a row of a card, with the app's icon, its version now and the one coming, and its Update button.
-     */
-    private fun showUpdates(saved: String) {
-        updatesSaved = saved
-        updatesList.removeAllViews()
-        updateButtons.clear()
-        val json = try {
-            JSONObject(saved)
-        } catch (e: Exception) {
-            updatesStatus.setText(R.string.updates_not_checked)
-            updateAll.isEnabled = false
-            appUpdates = 0
-            countUpdates()
-            return
-        }
-        val checked = Ui.date(json.optLong("checked"))
-        val auto = json.optJSONObject("autoUpdate")
-        val repos = auto?.keys()?.asSequence()?.joinToString(", ") { repo ->
-            getString(R.string.auto_repo, repo, getString(if (auto.optBoolean(repo)) R.string.auto_on else R.string.auto_off))
-        } ?: ""
-        updatesStatus.text = getString(R.string.updates_status, checked, repos)
-        val updates = json.optJSONArray("updates")
-        appUpdates = updates?.length() ?: 0
-        countUpdates()
-        if (updates == null || updates.length() == 0) {
-            updatesList.addView(Ui.note(this, getString(R.string.up_to_date)))
-            updateAll.isEnabled = false
-            return
-        }
-        val found = (0 until updates.length()).map { updates.getJSONObject(it) }.filter { update ->
-            Ui.matches(updatesQuery, update.optString("name"), update.optString("id"), update.optString("repo"), update.optString("from"), update.optString("to"))
-        }
-        if (found.isEmpty()) updatesList.addView(Ui.noMatch(this, updatesQuery))
-        else updatesList.addView(Ui.card(this).apply {
-            for (update in found) {
-                val id = update.getString("id")
-                val button = Ui.button(this@MainActivity, getString(R.string.update)) { update(listOf(id)) }
-                button.isEnabled = !runner.running
-                updateButtons += button
-                val details = getString(R.string.update_details, update.getString("from"), update.getString("to"), size(update.getLong("size")), update.optString("repo"))
-                addView(Ui.row(this@MainActivity, update.getString("name"), details, listOf(button), icon = Ui.appIcon(this@MainActivity, id)))
-            }
-        })
-        updateAll.isEnabled = !runner.running
-    }
-
-    private fun size(bytes: Long): String = when {
-        bytes < 0 -> getString(R.string.size_unknown)
-        bytes >= 1L shl 20 -> String.format(Locale.ROOT, "%.1f MiB", bytes / 1048576.0)
-        else -> "${(bytes + 1023) / 1024} KiB"
     }
 
     // --- The config's folder.
@@ -972,17 +764,11 @@ class MainActivity : Activity() {
         private const val PICK_FILE = 1
         private const val NEW_CONFIG = 2
         private const val PICK_FOLDER = 3
-        private const val PLAY_SIGN_IN = 4
-        /** The Google Play account signed in on the phone: its email address, then its token (the engine's playstore-login writes it). */
-        private const val PLAY_ACCOUNT = "/data/adb/arcanix/secrets/google-play"
-        /** The name its token is saved under, and the one the config's lines name (android.playstore.tokenFile). */
-        private const val PLAY_TOKEN_FILE = "google-play.token"
         private const val SOURCE = "https://github.com/cramt/arcanix"
-        /** Between the files loadUpdates and loadState read. */
+        /** Between the parts loadState reads. */
         private const val SPLIT = "--arcanix-update--"
-        /** The last check's results: updates.json, then arcanix-update.json for Arcanix itself (both kept by the module). */
-        private const val UPDATES = "cat /data/adb/arcanix/updates.json 2>/dev/null; echo; echo $SPLIT; cat /data/adb/arcanix/arcanix-update.json 2>/dev/null"
-        private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+        /** The last check's result: arcanix-update.json (kept by the module). */
+        private const val UPDATES = "cat /data/adb/arcanix/arcanix-update.json 2>/dev/null"
         /** A specialisation's name, as nix/specialisation.nix allows it (it goes into build.sh's command). */
         private val SPECIALISATION_NAME = Regex("[A-Za-z0-9][A-Za-z0-9_.-]*")
 

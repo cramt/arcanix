@@ -1,6 +1,5 @@
 # Nix packages, as NixOS's nixpkgs module gives them: pkgs is nixpkgs for the phone's processor
-# (aarch64-linux), with nixpkgs.config and nixpkgs.overlays, as on NixOS. The repositories' apps
-# (pkgs.fdroid, pkgs.<repo>) are added on top. The phone fetches the packages a config uses from
+# (aarch64-linux), with nixpkgs.config and nixpkgs.overlays, as on NixOS. The phone fetches the packages a config uses from
 # cache.nixos.org (nothing is built on it) and runs them where /nix exists: in its services' view
 # (nix/units.nix).
 #
@@ -11,14 +10,6 @@
 let
   inherit (lib) mkOption types;
   cfg = config.nixpkgs;
-
-  # The repositories' apps over nixpkgs; a repository named like a package of nixpkgs would hide
-  # it, which is an error when either is used.
-  repos = final: prev: lib.mapAttrs (name: tree:
-    if prev ? ${name}
-    then throw "android.repos.${name}: nixpkgs has a package named ${name} (pkgs.${name}), which the repository would hide: name it otherwise."
-    else tree
-  ) _arcanix.repoTrees;
 
   overlayType = lib.mkOptionType {
     name = "nixpkgs-overlay";
@@ -57,13 +48,13 @@ in
     # nixpkgs' pkgs.formats, as modules use it, writes YAML, JSON and TOML without Python (nix/formats.nix); the
     # packages are nixpkgs' own, so cache.nixos.org has them.
     _module.args.pkgs =
-      if _arcanix.nixpkgs == null then _arcanix.repoTrees
+      if _arcanix.nixpkgs == null then { }
       else
         let
           pkgs = import _arcanix.nixpkgs {
             system = cfg.hostPlatform;
             inherit (cfg) config;
-            overlays = [ repos ] ++ cfg.overlays;
+            inherit (cfg) overlays;
           };
         in
         pkgs // { formats = import ./formats.nix { inherit lib pkgs; inherit (pkgs) formats; }; };

@@ -1,15 +1,11 @@
 # What arcanix-rebuild asks of the phone when a PC builds its config, as nixos-rebuild
-# --target-host does for NixOS: first the indexes the config's package names come from,
-# then the profile built there, applied as a build on the phone applies its own, with the
-# secrets sent along. What the PC sends is in $DATA/incoming, which root alone can read,
+# --target-host does for NixOS: the profile built there, applied as a build on the phone
+# applies its own, with the secrets sent along. What the PC sends is in $DATA/incoming, which root alone can read,
 # and which goes once the profile is applied (or not).
 # Runs as root. Arguments: who started it (adb, ssh), then what to do:
-#   index [update]          brings the indexes of the repositories in incoming/repos.json up
-#                           to date (update: fetched again), so the PC can name their apps
-#                           (it reads repos/<repo>/tree.json then)
 #   switch | dry | update   applies incoming/profile.json with the secrets in
 #                           incoming/secrets (dry: plans and checks only, and changes
-#                           nothing; update: the releases asked for again too);
+#                           nothing; update: as switch);
 #                           incoming/source says what it was built from, incoming/built-on
 #                           on which machine, and incoming/flake.lock is the flake's lock,
 #                           all three for the generation; incoming/paths.nar.gz (or
@@ -43,14 +39,8 @@ esac
 IN=$DATA/incoming
 
 case "$MODE" in
-  index)
-    [ -f "$IN/repos.json" ] || fail "remote.sh index: nothing was sent ($IN/repos.json)"
-    log "== Repositories (for a build on a PC)"
-    if [ "$3" = update ]; then engine index --force "$IN/repos.json"; else engine index "$IN/repos.json"; fi \
-      || log "Building with the indexes there are (a repository without one: its apps cannot be named)"
-    exit 0 ;;
   switch | dry | update) ;;
-  *) fail "remote.sh: no such thing to do: $MODE (index, switch, dry, update)" ;;
+  *) fail "remote.sh: no such thing to do: $MODE (switch, dry, update)" ;;
 esac
 
 # What was sent goes, whatever happens: the secrets in it too.

@@ -3,7 +3,7 @@
 # is written (keeping the rest of the file as it is: its comments, its order, its layout) or adds it inside the
 # attribute set it belongs to. The file is read as Nix reads it, not searched as text: an option's place is where Nix
 # found its definition (builtins.unsafeGetAttrPos), and nothing is evaluated but the file's own attribute sets, so
-# pkgs, config and the repositories' indexes are never needed. And the config as a build evaluates it (look, check):
+# pkgs and config are never needed. And the config as a build evaluates it (look, check):
 # a flake's configuration (flakeRef, configName: the flake's own inputs and arguments, its other modules), or the file
 # alone with Arcanix's options (arcanixDir).
 #
@@ -20,8 +20,7 @@
 #                                  unset, or other (an expression: lib.mkForce …, a variable, …)
 #   sibling <i> <line> <column>    path i is not written, but its set has other names: where the last of them (in the
 #                                  file) starts, which a new line for it can follow
-#   source <name> <count> <ids>    a list of android.packages: how many apps, and their package names (none when they
-#                                  are names of pkgs.<repo>, which only the phone's indexes resolve)
+#   apps <ids>                     android.packages' package names, joined by the unit separator
 # With look = true, each path as the config gives it, through its modules (the file's imports, a flake's other
 # modules, Arcanix's own):
 #   looked yes                     the config evaluated
@@ -128,16 +127,9 @@ let
     in
     if (valueOf path).kind == "unset" then lib.foldl' later null found else null;
 
-  # The lists of android.packages, as written (android.packages.fdroid = …, or android.packages = { … }).
-  packages = let p = try (lib.attrByPath (lib.optional full "config" ++ [ "android" "packages" ]) null top); in if plain p then p else { };
-  appId = x: if builtins.isString x then x else if builtins.isAttrs x && builtins.isString (x.id or null) then x.id else null;
-  sourceLine = name:
-    let
-      list = try packages.${name};
-      ids = if builtins.isList list then map (x: try (appId x)) list else [ ];
-      known = builtins.isList list && lib.all (id: id != null) ids;
-    in
-    tab [ "source" name (if builtins.isList list then toString (length list) else "?") (if known then concatStringsSep unitSeparator ids else "") ];
+  # android.packages' package names, as written (a list of { id; apk; }).
+  packages = let p = try (lib.attrByPath (lib.optional full "config" ++ [ "android" "packages" ]) null top); in if builtins.isList p then p else [ ];
+  appsLine = tab [ "apps" (concatStringsSep unitSeparator (lib.filter builtins.isString (map (x: try (x.id or null)) packages))) ];
 
   places = concatStringsSep "\n" (
     [ (tab [ "shape" shape ]) (tab [ "form" (if full then "full" else "short") ]) ]
@@ -150,7 +142,7 @@ let
         ++ [ (let v = valueOf path; in tab [ "value" (toString i) v.kind v.text ]) ]
         ++ (let s = siblingOf path; in lib.optional (s != null) (tab [ "sibling" (toString i) (toString s.line) (toString s.column) ]))
       ) wantedHere)
-      ++ map sourceLine (builtins.attrNames packages))
+      ++ [ appsLine ])
   ) + "\n";
 
   yes = x: try x == true;
@@ -214,8 +206,8 @@ let
         if root != "" && lib.hasPrefix root s then lib.removePrefix root s
         else if owner != null then "${owner.name}:${lib.removePrefix owner.root s}"
         else s;
-      # The deepest option on a path, and the names below it (in a set of submodules: android.settings.repo, with
-      # fdroid.autoupdatePackages below it).
+      # The deepest option on a path, and the names below it (in a set of submodules: android.apps, with
+      # "<app>".battery below it).
       optionOn = path:
         let
           go = node: rest:

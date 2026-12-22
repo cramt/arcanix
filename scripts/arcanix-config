@@ -2,16 +2,16 @@
 # arcanix-config: a phone's Arcanix config, made from what the phone has now, as nixos-generate-config writes a NixOS
 # machine's from the machine.
 #
-#   arcanix-config create [options]   reads the phone's settings, its apps and where they came from, and writes a
-#                                   configuration.nix that keeps the phone as it is (and checks it evaluates)
+#   arcanix-config create [options]   reads the phone's settings and its apps, and writes a configuration.nix that
+#                                   keeps the phone as it is (and checks it evaluates)
 # Options:
 #   --target-host <phone>   adb (the default: the phones adb sees are listed and one is asked for, and one can be
 #                           connected over the network), adb:<serial> (or adb:<host>:<port>), or [user@]host for ssh
 #   --output <file>         where the config goes (default: ./configuration.nix)
 #   --force                 write over a file that is there already
 # What it reads needs no root: Android's settings, the apps and what installed them. With root (Magisk letting Shell
-# use su), the phone's Arcanix indexes tell which repository each app is in; without, F-Droid's and IzzyOnDroid's
-# sites are asked (curl). Needs adb or ssh, nix (with nixpkgs on NIX_PATH, or the flake registry's) and curl.
+# use su), also which config the phone's Arcanix builds. Needs adb or ssh, and nix (with nixpkgs on NIX_PATH, or the
+# flake registry's).
 set -euo pipefail
 
 usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; }
@@ -98,38 +98,9 @@ done > "$p/roles.txt"
 mapfile -t ids < <(sed -n 's/^package:\([^ ]*\).*/\1/p' "$p/apps-user.txt" | grep -vx 'dev.arcanix.manager\|com.topjohnwu.magisk')
 say "Settings: $(cat "$p"/settings-*.txt | grep -c '=') values; apps: ${#ids[@]} installed by you"
 
-# Where each app comes from: the phone's Arcanix indexes (repos/<repo>/packages/<id>.json), with root; then F-Droid's
-# and IzzyOnDroid's sites. The phone's Arcanix profile names its repositories, and its Config the config it builds.
-: > "$p/repos.txt"
+# Which config the phone's Arcanix builds (its Config), with root.
 if [[ $(phone_root "id -u" 2> /dev/null | tr -d '\r') == 0 ]]; then
-  if phone_root "[ -d /data/adb/arcanix/repos ]" 2> /dev/null; then
-    printf '%s\n' "${ids[@]}" > "$work/ids.txt"
-    phone_send "$work/ids.txt" /data/local/tmp/arcanix-config-ids.txt || die "could not send the app list to the phone"
-    phone_root 'cd /data/adb/arcanix/repos && while read -r id; do for r in fdroid */; do r=${r%/}; [ -f "$r/packages/$id.json" ] && { printf "%s\t%s\n" "$id" "$r"; break; }; done; done < /data/local/tmp/arcanix-config-ids.txt; rm -f /data/local/tmp/arcanix-config-ids.txt' \
-      | tr -d '\r' > "$p/repos.txt" || true
-    phone_root "cat /data/adb/arcanix/profile.json" 2> /dev/null | tr -d '\r' > "$p/arcanix-profile.json" || true
-    grep -q '^{' "$p/arcanix-profile.json" || rm -f "$p/arcanix-profile.json"
-    echo "arcanixSource=$(phone_root "head -n 1 /data/adb/arcanix/source" 2> /dev/null | tr -d '\r')" >> "$p/facts.txt"
-    say "The phone's Arcanix indexes: $(wc -l < "$p/repos.txt") of the apps found there"
-  fi
-else
-  say "No root through $PHONE_BY: the apps' repositories are asked of F-Droid's and IzzyOnDroid's sites instead"
-fi
-if command -v curl > /dev/null; then
-  asked=0
-  for id in "${ids[@]}"; do
-    grep -q "^$id"$'\t' "$p/repos.txt" && continue
-    asked=$((asked + 1))
-    for site in "fdroid https://f-droid.org/api/v1/packages" "izzyondroid https://apt.izzysoft.de/fdroid/api/v1/packages"; do
-      if [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "${site#* }/$id" || true) == 200 ]]; then
-        printf '%s\t%s\n' "$id" "${site%% *}" >> "$p/repos.txt"
-        break
-      fi
-    done
-  done
-  ((asked == 0)) || say "Asked F-Droid's and IzzyOnDroid's sites about $asked apps"
-else
-  say "(no curl here: apps the phone's Arcanix indexes do not have are left as comments)"
+  echo "arcanixSource=$(phone_root "head -n 1 /data/adb/arcanix/source" 2> /dev/null | tr -d '\r')" >> "$p/facts.txt"
 fi
 
 # The config, made by Nix from what was read (arcanix-config.nix), with Arcanix's own options and mappings.

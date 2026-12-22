@@ -15,6 +15,21 @@ section after the version, and its text is what the Magisk app shows as the upda
   root when it asks. A flake made for Nixup (`nixup.lib.nixupSystem`, `nixupConfigurations`) and
   `androidApp = "dev.nixup.manager"` build as they are.
 - A Seraph install is no longer taken over: install Nixup over it first.
+- Apps from F-Droid repositories, from their developers' releases (Obtainium-style) and from Google Play are gone.
+  Nothing pinned them: a build always installed whatever was newest. Each app is now an APK from Nix, pinned like the
+  rest of the config, in one list: `android.packages = [ { id = "com.example.app"; apk = pkgs.fetchurl { … }; } ];`
+  (this was `android.packages.nix`). A new APK in the config is the update.
+  - `android.repos`, `android.settings.repo`, `android.playstore` and the lists by source
+    (`android.packages.fdroid`, `.obtainium`, `.playstore`, …) stop the build with a message saying what to write
+    instead.
+  - The first time the new engine runs, it drops what those sources kept on the phone: their indexes, caches and the
+    Google Play token. The apps they installed are no longer Arcanix's, so the next build leaves them installed as
+    yours instead of removing them as having left the config. With `android.strict` on, they are hidden like any other
+    app that is not in the config.
+  - The Updates tab and the 6-hourly check only look for a newer Arcanix now. Your apps update with the config.
+  - The Google Play account menu, `arcanix-play-login`, `arcanix play`, and the per-source update questions in
+    `arcanix` are gone. `arcanix-config` lists the apps you installed as comments.
+  - Builds no longer fetch indexes before evaluating, and `arcanix-rebuild` no longer asks the phone for them.
 
 ## 0.1.16 (2026-11-20)
 

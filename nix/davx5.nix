@@ -46,8 +46,7 @@ let
   };
 
   # Where android.packages lists DAVx⁵ (the user's own: it stays installed, with its settings as before).
-  isApp = entry: (if builtins.isString entry then entry else entry._id or entry.id or null) == app;
-  listed = lib.any (list: lib.any isApp list) (lib.attrValues config.android.packages);
+  listed = lib.any (entry: entry.id == app) config.android.packages;
   automatic = lib.attrNames (lib.filterAttrs (_: account: account.automatic) cfg.accounts);
 in
 {

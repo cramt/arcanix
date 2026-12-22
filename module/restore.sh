@@ -18,7 +18,6 @@ restore_dark_mode() {
 # input: it would hand the list file to Android, which may not read /data/adb.
 restore_apps() {
   owned=/data/adb/arcanix/owned
-  [ -f "$owned" ] || owned=/data/adb/arcanix/fdroid/owned
   [ -f "$owned" ] || return 0
   while read -r app; do
     [ -n "$app" ] && pm uninstall -k --user current "$app" < /dev/null > /dev/null 2>&1 && echo "Removed $app (its data is kept)"
@@ -58,19 +57,6 @@ restore_strict() {
   [ -s "$hidden" ] || rm -f "$hidden"
 }
 
-# The apps the module put in Obtainium's list go out of it again (the engine does
-# this; this is for when it could not run). Only the files the module wrote.
-restore_obtainium() {
-  told=/data/adb/arcanix/repos/obtainium/told
-  [ -f "$told" ] || return 0
-  while read -r file; do
-    case "$file" in
-      /data/media/0/Android/data/*/files/app_data/*.json) rm -f "$file" && echo "Obtainium: ${file##*/} taken out of its list" ;;
-    esac
-  done < "$told"
-  rm -f "$told"
-}
-
 # The services stop (the engine does this, logging out of Tailscale first; this is
 # for when it could not run): their loops, then the programs they ran.
 restore_services() {
@@ -99,7 +85,6 @@ if [ "${0##*/}" = arcanix-restore.sh ]; then
   restore_apps
   restore_debloat
   restore_strict
-  restore_obtainium
   restore_services
   # What did not go back (the engine says so) is tried again at the next start, 3 times: until then its records of
   # what was there before stay, with the engine and this script.

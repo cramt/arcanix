@@ -12,85 +12,29 @@
 # to the value it had before Arcanix changed it. Every option, explained: nix/*.nix in
 # github:cramt/arcanix.
 #
-#   1. Apps, packages and repositories
+#   1. Apps and packages
 #   2. App settings
 #   3. System settings
 #   4. Backups
 #   5. Scripts and services
 { config, lib, pkgs, ... }:
 {
-  # ==== 1. Apps, packages and repositories =====================================================
+  # ==== 1. Apps and packages ==================================================================
 
-  # F-Droid repositories, by a name of your choosing: each one's apps are pkgs.<name>.
-  android.repos = {
-    fdroid = {                                                    # f-droid.org: always there
-      url = "https://f-droid.org/repo";                           # address
-      fingerprint = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab";   # its signing key (SHA-256)
-    };
-    izzyondroid.url = "https://apt.izzysoft.de/fdroid/repo?fingerprint=3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A";   # address?fingerprint=key
-    guardianproject.url = "https://guardianproject.info/fdroid/repo?fingerprint=B7C2EEFD8DAC7806AF67DFCD92EB18126BC08312A7F2D6F3862E46013C7A6135";
-    byarchitect.url = "https://fdroid.byarchitect.org/fdroid/repo?fingerprint=50941BDAC56B056A520ABFA3FC7DAAB789DEE5B83B295DA54A1961C7BC8A91C9";
-  };
-
-  # Apps to install and keep up to date, each from one repository. An app installed already must
-  # be signed with the key the repository's builds have (the build says so when it is not).
-  android.packages.fdroid = with pkgs.fdroid; [
-    com.termux                                    # Termux: terminal
+  # Apps, each an APK from Nix, pinned like everything else: the phone gets exactly that APK (a
+  # fetchurl downloads it there, its hash checked), and a new APK in the config is the update. The
+  # apps installed by hand are left as they are.
+  android.packages = [
+    # {
+    #   id = "org.woheller69.level";               # package name: the APK must be it
+    #   apk = pkgs.fetchurl {                      # a release's APK; its hash is checked (hash = ""; once prints it)
+    #     url = "https://f-droid.org/repo/org.woheller69.level_35.apk";
+    #     sha256 = "fbe2fa19b05adc4d1335f7a2456c138b8483b643746c45dee6c6fb14ca7a6db8";
+    #   };
+    # }
+    # { id = "com.example.app"; apk = ./app.apk; }   # a file of the config's folder, or a folder with one APK
   ];
-
-  android.packages.izzyondroid = with pkgs.izzyondroid; [
-    at.bitfire.davdroid                           # DAVx5: calendar and contacts sync
-    "in.sunilpaulmathew.izzyondroid"              # IzzyOnDroid client (in quotes: "in" is a Nix word)
-    moe.shizuku.privileged.api                    # Shizuku: system access for apps
-    org.wisso.newpipematerial                     # WizeStream: NewPipe-based player
-  ];
-
-  android.packages.guardianproject = with pkgs.guardianproject; [
-    org.thoughtcrime.securesms                    # Signal: messenger
-  ];
-
-  android.packages.byarchitect = with pkgs.byarchitect; [
-    com.byarchitect.dejavu                        # Dejavu: browser
-  ];
-
-  # Apps from their developers' own releases (GitHub, GitLab, Codeberg, Forgejo), as Obtainium does.
-  android.packages.obtainium = [
-    {
-      id = "dev.imranr.obtainium";                # package name
-      url = "https://github.com/ImranR98/Obtainium";   # where its releases are
-      apkFilter = "^(?!.*fdroid)";                # which APK: names without "fdroid"
-      signer = "B3:53:60:1F:6A:1D:5F:D6:60:3A:E2:F5:0B:E8:0C:F3:01:36:7B:86:B6:AB:8B:1F:66:24:3D:A9:6C:D5:73:62";   # its key: others refused
-      prerelease = false;                         # true: pre-releases too
-    }
-  ];
-
-  # Apps from Google Play, by package name in quotes, downloaded as Aurora Store does, with the
-  # Google account signed in on the phone (Arcanix app: ⋮ → Google Play account): a build that lists
-  # some stops until one is. No Play Store or GApps needed.
-  android.packages.playstore = [
-    # "com.whatsapp"                              # WhatsApp: messenger
-  ];
-
-  android.playstore = {
-    account = null;                               # "you@gmail.com": builds stop if another one is signed in
-    tokenFile = null;                             # ./google-play.token (arcanix-play-login on a PC): no sign-in needed (secret)
-  };
-
-  # Updates of each source's apps: true installs them by itself (every 6 hours, on Wi-Fi), false
-  # only notifies (the app's Updates tab installs them).
-  android.settings.repo = {
-    fdroid.autoupdatePackages = false;
-    izzyondroid.autoupdatePackages = false;
-    guardianproject.autoupdatePackages = false;
-    byarchitect.autoupdatePackages = false;
-    obtainium.autoupdatePackages = true;
-    playstore.autoupdatePackages = false;
-  };
-
-  # The phone's other apps (sideloaded, debug builds, and Google Play apps not listed above) come
-  # from no repository here, so Arcanix leaves them as they are. F-Droid has its own builds of
-  # Tailscale, KDE Connect, LocalSend, Organic Maps, Proton VPN and addy.io, signed with another
-  # key than the ones installed: moving to them means reinstalling (the app's data goes).
+  android.updates.onlyOnUnmetered = true;         # false: Arcanix's own update check runs on mobile data too
 
   # ==== 2. App settings ========================================================================
   # By package name; an app that is not installed is told while building and left out.

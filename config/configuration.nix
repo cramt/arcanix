@@ -11,124 +11,29 @@
 # to the value it had before Arcanix changed it. Every option, explained: nix/*.nix in
 # github:cramt/arcanix.
 #
-#   1. Apps, packages and repositories
+#   1. Apps and packages
 #   2. App settings
 #   3. System settings
 #   4. Backups
 #   5. Scripts and services
 { config, lib, pkgs, ... }:
 {
-  # ==== 1. Apps, packages and repositories =====================================================
+  # ==== 1. Apps and packages ==================================================================
 
-  # F-Droid repositories, by a name of your choosing: each one's apps are pkgs.<name>.
-  android.repos = {
-    fdroid = {                                                    # f-droid.org: always there
-      url = "https://f-droid.org/repo";                           # address
-      fingerprint = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab";   # its signing key (SHA-256)
-    };
-    izzyondroid.url = "https://apt.izzysoft.de/fdroid/repo?fingerprint=3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A";   # address?fingerprint=key
-    guardianproject.url = "https://guardianproject.info/fdroid/repo?fingerprint=B7C2EEFD8DAC7806AF67DFCD92EB18126BC08312A7F2D6F3862E46013C7A6135";
-    byarchitect.url = "https://fdroid.byarchitect.org/fdroid/repo?fingerprint=50941BDAC56B056A520ABFA3FC7DAAB789DEE5B83B295DA54A1961C7BC8A91C9";
-  };
-
-  # Apps to install and keep up to date, each from one repository. An app installed already with
-  # another key than the repository's builds (from another store) is reinstalled as theirs, its data
-  # kept (but what it locked in Android's keystore: it may ask to sign in again).
-  android.packages.fdroid = with pkgs.fdroid; [
-    at.techbee.jtx                                # jtx Board: journals, notes, tasks
-    com.aurora.store                              # Aurora Store: Google Play apps
-    com.caydey.ffshare                            # FFShare: shrink media before sharing
-    com.dosse.speedtest                           # LibreSpeed: internet speed test
-    com.foobnix.pro.pdf.reader                    # Librera: books, PDF
-    com.foxdebug.acode                            # Acode: code editor
-    com.frequent.habits                           # Frequent Habits: habit tracker
-    com.jbgsoft.ambio                             # Ambio: focus sounds
-    com.machiav3lli.backup                        # Neo Backup: app backups
-    com.machiav3lli.fdroid                        # Neo Store: F-Droid app store
-    com.nextcloud.client                          # Nextcloud: file sync
-    com.prajwalch.torrentsearch                   # Torrent Search
-    com.roozbehzarei.filester                     # Filester: share files for a while
-    com.vayunmathur.contacts                      # MA Contacts: contacts
-    com.zorinos.zorin_connect                     # Zorin Connect: phone and PC together
-    de.felixnuesse.disky                          # disky: what fills the storage
-    de.jeanlucmakiola.calendula                   # Calendula: calendar
-    de.mm20.launcher2.release                     # Kvaesitso: home screen
-    deckers.thibault.aves.libre                   # Aves Libre: gallery
-    dev.theolm.wwc                                # ChatLaunch: WhatsApp chat, no contact needed
-    eu.depau.etchdroid                            # EtchDroid: ISO to USB stick
-    gallery.memories                              # Memories: Nextcloud photos
-    im.vector.app                                 # Element Classic: Matrix chat
-    io.element.android.x                          # Element X: Matrix chat
-    io.github.acidefluorhydrique.geminiassist     # geminiAssist: Gemini web app
-    io.github.muntashirakon.AppManager            # App Manager: control apps
-    io.heckel.ntfy                                # ntfy: push notifications
-    net.thunderbird.android                       # Thunderbird: email
-    org.adaway                                    # AdAway: ad blocker
-    org.breezyweather                             # Breezy Weather: weather
-    org.fdroid.fdroid                             # F-Droid: app store
-    org.fsociety.vernet                           # Vernet: network scanner
-    org.mozilla.fennec_fdroid                     # Fennec: Firefox browser
-    org.proninyaroslav.libretorrent               # LibreTorrent: torrents
-    org.schabi.newpipe                            # NewPipe: YouTube
-    org.videolan.vlc                              # VLC: video, music
-    ru.tech.imageresizershrinker                  # Image Toolbox: edit images
-    sh.haven.app                                  # Haven: SSH client
-    xyz.metiq                                     # Metiq: noise, ambient sounds
+  # Apps, each an APK from Nix, pinned like everything else: the phone gets exactly that APK (a
+  # fetchurl downloads it there, its hash checked), and a new APK in the config is the update. The
+  # apps installed by hand are left as they are.
+  android.packages = [
+    # {
+    #   id = "org.woheller69.level";               # package name: the APK must be it
+    #   apk = pkgs.fetchurl {                      # a release's APK; its hash is checked (hash = ""; once prints it)
+    #     url = "https://f-droid.org/repo/org.woheller69.level_35.apk";
+    #     sha256 = "fbe2fa19b05adc4d1335f7a2456c138b8483b643746c45dee6c6fb14ca7a6db8";
+    #   };
+    # }
+    # { id = "com.example.app"; apk = ./app.apk; }   # a file of the config's folder, or a folder with one APK
   ];
-
-  android.packages.izzyondroid = with pkgs.izzyondroid; [
-    at.bitfire.davdroid                           # DAVx5: calendar and contacts sync
-    com.alexmercerind.audire                      # Audire: name the song playing
-    com.amaze.filemanager                         # Amaze: file manager
-    com.cylonid.nativealpha                       # Native Alpha: websites as apps
-    com.topjohnwu.magisk                          # Magisk: root
-    de.badaix.snapcast                            # Snapcast: multi-room audio
-    "in.sunilpaulmathew.izzyondroid"              # IzzyOnDroid client (in quotes: "in" is a Nix word)
-    moe.shizuku.privileged.api                    # Shizuku: system access for apps
-    org.wisso.newpipematerial                     # WizeStream: NewPipe-based player
-  ];
-
-  android.packages.guardianproject = with pkgs.guardianproject; [
-    org.thoughtcrime.securesms                    # Signal: messenger
-    org.torproject.torbrowser                     # Tor Browser
-  ];
-
-  android.packages.byarchitect = with pkgs.byarchitect; [
-    com.byarchitect.dejavu                        # Dejavu: browser
-    com.byarchitect.operator                      # Operator: stop apps that use too much
-  ];
-
-  # Apps from their developers' own releases (GitHub, GitLab, Codeberg, Forgejo), as Obtainium does.
-  android.packages.obtainium = [
-    {
-      id = "dev.imranr.obtainium";                # package name
-      url = "https://github.com/ImranR98/Obtainium";   # where its releases are
-      apkFilter = "^(?!.*fdroid)";                # which APK: names without "fdroid"
-      signer = "B3:53:60:1F:6A:1D:5F:D6:60:3A:E2:F5:0B:E8:0C:F3:01:36:7B:86:B6:AB:8B:1F:66:24:3D:A9:6C:D5:73:62";   # its key: others refused
-      prerelease = false;                         # true: pre-releases too
-    }
-  ];
-
-  # Apps from Google Play, as Aurora Store downloads them, by package name in quotes. This phone's
-  # own (bank, government, health apps) are left out of this public file.
-  android.packages.playstore = [ ];
-  android.playstore.account = null;               # null: the account signed in on the phone (⋮ → Google Play account)
-
-  # Updates of each source's apps: true installs them by itself (every 6 hours, on Wi-Fi), false
-  # only notifies (the app's Updates tab installs them).
-  android.settings.repo = {
-    fdroid.autoupdatePackages = false;
-    izzyondroid.autoupdatePackages = false;
-    guardianproject.autoupdatePackages = false;
-    byarchitect.autoupdatePackages = false;
-    obtainium.autoupdatePackages = true;
-    playstore.autoupdatePackages = false;
-  };
-
-  # The phone's other apps (sideloaded, debug builds, and its Google Play apps not listed above)
-  # come from no repository here, so Arcanix leaves them as they are. F-Droid has its own builds of
-  # Tailscale, KDE Connect, LocalSend, Organic Maps, Proton VPN and addy.io, signed with another
-  # key than the ones installed: listing one here reinstalls it as F-Droid's build, its data kept.
+  android.updates.onlyOnUnmetered = true;         # false: Arcanix's own update check runs on mobile data too
 
   # ==== 2. App settings ========================================================================
   # By package name; an app that is not installed is told while building and left out.

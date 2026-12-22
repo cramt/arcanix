@@ -29,7 +29,6 @@
     <string name="close">Close</string>
 
     <!-- Search: a box over each tab's list, the app picker and each log. -->
-    <string name="search_updates">Search the updates</string>
     <string name="search_backups">Search apps, folders and backups</string>
     <string name="search_services">Search the services</string>
     <string name="search_logs">Search the logs</string>
@@ -66,7 +65,7 @@
     <string name="dry_running">Seeing what a build would change (nothing changes)…</string>
     <string name="upgrading">Upgrading…</string>
     <string name="upgrade_title">Build with everything at its newest?</string>
-    <string name="upgrade_message">The app lists and releases are fetched again, a flake\'s inputs go to their newest (its flake.lock is updated), and a configuration.nix alone gets the newest nixpkgs; then the config is built, as Build does.</string>
+    <string name="upgrade_message">A flake\'s inputs go to their newest (its flake.lock is updated), and a configuration.nix alone gets the newest nixpkgs; then the config is built, as Build does.</string>
     <string name="done">✔ Done</string>
     <string name="failed">✘ Failed (exit %1$d)</string>
     <string name="not_owner_title">Open Arcanix in the main user</string>
@@ -96,18 +95,9 @@
 
     <!-- Updates. -->
     <string name="check_updates">Check for updates</string>
-    <string name="update_all">Update all</string>
-    <string name="update">Update</string>
     <string name="checking">Looking for updates…</string>
-    <string name="updating">Updating…</string>
-    <string name="updates_not_checked">Not checked yet: Check for updates looks for newer versions of the config\'s apps (in their repositories, their releases and Google Play).</string>
-    <string name="updates_status">Checked %1$s\nAuto-update (android.settings.repo.&lt;repo&gt;.autoupdatePackages): %2$s</string>
-    <string name="auto_repo">%1$s %2$s</string>
-    <string name="auto_on">on</string>
-    <string name="auto_off">off</string>
-    <string name="up_to_date">Everything is up to date.</string>
-    <string name="size_unknown">size unknown</string>
-    <string name="update_details">%1$s → %2$s · %3$s · %4$s</string>
+    <string name="updates_not_checked">Not checked yet: Check for updates looks for a newer Arcanix. The config\'s apps update with the config: a new APK in android.packages.</string>
+    <string name="updates_status">Checked %1$s · this phone has Arcanix %2$s</string>
     <string name="channel_progress">Going on now</string>
     <string name="channel_builds">Builds and the config</string>
     <string name="channel_updates">App updates</string>
@@ -209,7 +199,6 @@
     <string name="service_acting">%1$s: %2$s…</string>
 
     <!-- The menu. -->
-    <string name="menu_play_account">Google Play account</string>
     <string name="menu_notifications">Notifications</string>
     <string name="menu_free_space">Free up space</string>
     <string name="menu_support">What this phone supports</string>
@@ -317,28 +306,7 @@
     <string name="arcanix_install_message">It is downloaded from Arcanix\'s releases and checked first: Arcanix\'s module, newer, with its app signed by the same key as the app on this phone. The phone uses it from its next restart.</string>
     <string name="arcanix_whats_new">What\'s new</string>
     <string name="arcanix_installing">Installing Arcanix %1$s…</string>
-    <!-- The Google Play account -->
-    <string name="google_sign_in_title">Sign in to Google Play</string>
-    <string name="play_offline">Google\'s sign-in page cannot load: this app has no internet. Either the phone is offline, or Network access is off for Arcanix (App info, Mobile data and Wi-Fi, Network access). Turn it on, then come back here; once you are signed in it can go off again (the downloads do not need it).</string>
-    <string name="play_page_failed">Google\'s sign-in page did not load (%1$s). Is the phone online, and Network access on for Arcanix (App info, Mobile data and Wi-Fi)?</string>
     <string name="app_info">App info</string>
-    <string name="play_account_none">No account is signed in. A build whose config lists apps from Google Play (android.packages.playstore) stops until one is.\n\nSign in here, on Google\'s own page, or give the config the account\'s token (android.playstore.tokenFile; arcanix-play-login makes one on a PC). The phone keeps the token where root alone reads it. Better an account of its own for this: Google may block an account that downloads with an unofficial client.</string>
-    <string name="play_account_signed_in">Signed in as %1$s: the config\'s apps from Google Play (android.packages.playstore) are its downloads.\n\nShow token gives its token, for a config on a PC. Sign out takes it off the phone; Google\'s account page (Security, Your devices) can end its sign-in too.</string>
-    <string name="play_sign_in">Sign in</string>
-    <string name="play_show_token">Show token</string>
-    <string name="play_sign_out">Sign out</string>
-    <string name="play_signing_in">Signing in to Google Play…</string>
-    <string name="play_sign_in_failed">Not signed in: %1$s</string>
-    <string name="play_sign_out_title">Sign out of Google Play?</string>
-    <string name="play_sign_out_message">The token of %1$s goes from the phone, and a build whose config lists apps from Google Play stops until an account signs in again.</string>
-    <string name="play_token_title">Google Play token</string>
-    <string name="play_token_message">Signed in as %1$s. This is the account\'s token: give it to a config on a PC (android.playstore.tokenFile), and each build puts it on the phone, which then needs no sign-in. Anyone who has it can use the account: keep it private, and delete a saved copy once it is in your config.</string>
-    <string name="play_token_config">In the config, with the token in google-play.token next to it:</string>
-    <string name="play_token_save">Save to Downloads</string>
-    <string name="play_token_saved">Saved: Download/%1$s</string>
-    <string name="play_token_copied">Token copied</string>
-    <string name="play_token_unreadable">The token could not be read: %1$s</string>
-    <string name="play_token_not_saved">The token could not be saved: %1$s</string>
 
     <!-- CalDAV/CardDAV (services.caldav): the accounts' types in Android's account settings, and their notifications. -->
     <string name="dav_account_label">Arcanix calendars and contacts</string>
