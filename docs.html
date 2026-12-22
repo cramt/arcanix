@@ -58,17 +58,17 @@
         </ul>
         <p class="group">Apps</p>
         <ul>
-          <li><a href="#apps">Apps from repositories</a></li>
-          <li><a href="#releases">Apps from developers' releases</a></li>
-          <li><a href="#google-play">Google Play</a></li>
+          <li><a href="#nix-apks">Apps from Nix</a></li>
           <li><a href="#app-updates">Keeping apps up to date</a></li>
           <li><a href="#app-settings">App settings</a></li>
+          <li><a href="#managed-config">Managed configuration</a></li>
         </ul>
         <p class="group">Android</p>
         <ul>
           <li><a href="#system-settings">System settings</a></li>
           <li><a href="#raw-settings">Any other setting</a></li>
           <li><a href="#lineage">LineageOS settings</a></li>
+          <li><a href="#magisk">Magisk</a></li>
         </ul>
         <p class="group">Shell and Nix</p>
         <ul>
@@ -91,7 +91,7 @@
           <li><a href="#syncthing">Syncthing</a></li>
           <li><a href="#ssh">SSH</a></li>
           <li><a href="#snapcast">Snapcast</a></li>
-          <li><a href="#davx5">DAVx⁵</a></li>
+          <li><a href="#davx5">Calendars and contacts</a></li>
           <li><a href="#adb">adb</a></li>
           <li><a href="#networking">Networking</a></li>
           <li><a href="#etc">Files in /etc and folders</a></li>
@@ -153,13 +153,15 @@
         <p>Here is the idea. Without Arcanix, on every new phone you tap through:</p>
         <ul>
           <li>Settings &rarr; Display &rarr; Dark theme &rarr; on</li>
-          <li>F-Droid &rarr; search &ldquo;Termux&rdquo; &rarr; Install</li>
+          <li>Download the Termux APK &rarr; open it &rarr; Install</li>
           <li>Settings &rarr; Apps &rarr; Signal &rarr; Permissions &rarr; Camera &rarr; Allow</li>
         </ul>
         <p>With Arcanix you write it down once, and every build makes it so:</p>
 <pre><code>{ pkgs, ... }: {
   android.settings.display.darkMode = true;                            # dark theme on
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];          # Termux, from F-Droid
+  android.packages = [                                                 # Termux, this exact APK
+    { id = "com.termux"; apk = pkgs.fetchurl { url = "…"; hash = "sha256-…"; }; }
+  ];
   android.apps."org.thoughtcrime.securesms".permissions.camera = true; # Signal may use the camera
 }</code></pre>
         <p>
@@ -173,8 +175,7 @@
         <h3>Why it exists</h3>
         <p>
           NixOS itself runs on only a few phones. Nix-on-Droid gives you a Nix terminal on any phone, but without
-          root it cannot manage Android itself. What was missing: installing apps from F-Droid-like repositories
-          from a config, real app backups driven by the config, stable background services and scripts, and app
+          root it cannot manage Android itself. What was missing: installing apps pinned by a config, real app backups driven by the config, stable background services and scripts, and app
           settings. Arcanix keeps Android, your ROM and your data, and gives Nix the rights to manage them.
         </p>
 
@@ -183,7 +184,7 @@
           <li><strong>Not a new ROM.</strong> Android stays as it is. Arcanix is a root module plus an app.</li>
           <li><strong>Not a PC tool.</strong> The phone builds its own config. A PC is optional.</li>
           <li><strong>Not a compiler.</strong> Programs come ready-made from cache.nixos.org; the phone never compiles a package.</li>
-          <li><strong>Not a Play Store.</strong> Apps come from F-Droid-style repositories, developers' releases, or Google Play downloaded directly; no store app is needed.</li>
+          <li><strong>Not an app store.</strong> Each app is an APK from Nix, pinned like the rest of the config. Nothing looks for a newer version behind your back: a new APK in the config is the update.</li>
         </ul>
       </section>
 
@@ -214,7 +215,7 @@
         <ul>
           <li><strong>A rooted phone:</strong> Magisk (tested), KernelSU or APatch.</li>
           <li><strong>Android 11 or newer</strong>, on a 64-bit ARM processor (arm64). The installer stops on anything else.</li>
-          <li><strong>A network connection</strong> for builds: app lists, apps and Nix packages are downloaded.</li>
+          <li><strong>A network connection</strong> for builds: apps' APKs and Nix packages are downloaded.</li>
           <li><strong>Free storage</strong> for the Nix packages your config uses. They are kept in <code>/data/adb/arcanix/nix</code>.</li>
           <li><strong>Nix on a PC</strong>, only if you want to build there. It is optional.</li>
         </ul>
@@ -241,7 +242,7 @@
               <li>Makes Nix's commands runnable (<code>nix</code>, <code>nix-instantiate</code>, <code>nix-store</code>, <code>nix-env</code>, <code>nix-shell</code>, &hellip; are all the same <code>nix</code> program).</li>
               <li>Adds <code>arcanix-shell</code>, <code>arcanix-rebuild</code>, <code>arcanix-backup</code>, <code>arcanix-version</code> and <code>nixos-version</code> to <code>/system/bin</code> (they work from the next restart).</li>
               <li>Puts the empty starting profile in <code>/data/adb/arcanix/profile.json</code>, unless a profile is already there.</li>
-              <li>Takes over an older install under Arcanix's old names (Seraph, Andronix), so its records, generations and secrets carry on.</li>
+              <li>Takes over a Nixup install (Arcanix is a fork of Nixup): its data moves to <code>/data/adb/arcanix</code> (a link is left at <code>/data/adb/nixup</code>), its module goes, and its app is removed, so records, generations and secrets carry on. A Seraph install is not taken over: install Nixup over it first.</li>
               <li>If the app on the phone was signed with another key, it is replaced; your root manager then asks to allow root again.</li>
             </ul>
           </div>
@@ -263,8 +264,16 @@
             Open the file in any text editor, on the phone or on a PC. The starter file lists every option, each
             with a comment. To begin, you can replace it with just this:
 <pre><code>{ pkgs, ... }: {
-  # One app from F-Droid
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];
+  # One app: its APK, pinned by its hash
+  android.packages = [
+    {
+      id = "com.termux";
+      apk = pkgs.fetchurl {
+        url = "https://github.com/termux/termux-app/releases/download/v0.118.3/termux-app_v0.118.3%2Bgithub-debug_arm64-v8a.apk";
+        hash = "sha256-cv21lgRRFr9bobW99bJv3bmswL0HStny2p6wroXoOk4=";
+      };
+    }
+  ];
 
   # One setting
   android.settings.display.darkMode = true;
@@ -278,7 +287,7 @@
         <div class="callout">
           <span class="label">Good to know</span>
           <p>
-            If anything in the config is wrong (a typo in an app's name, a wrong value, a missing file), the build
+            If anything in the config is wrong (an APK that is not the app its <code>id</code> names, a wrong value, a missing file), the build
             stops <strong>before</strong> it changes anything, and the log says what and where.
           </p>
         </div>
@@ -297,7 +306,7 @@
   networking.hostName = "phone";
 }</code></pre>
         <ul>
-          <li><code>pkgs</code> is where apps and Nix packages come from (<code>pkgs.htop</code>, <code>pkgs.fdroid.com.termux</code>).</li>
+          <li><code>pkgs</code> is where apps and Nix packages come from (<code>pkgs.htop</code>, <code>pkgs.fetchurl</code> for an app's APK).</li>
           <li><code>lib</code> holds helpers like <code>lib.mkForce</code>. <code>config</code> is the finished config, to read other options.</li>
           <li><code>...</code> means &ldquo;and anything else&rdquo;. Ask only for what you use: <code>{ pkgs, ... }:</code> is fine.</li>
         </ul>
@@ -322,7 +331,7 @@ android.settings.sound = {
 
         <h3>Lists</h3>
         <p>Square brackets, with spaces between the items (no commas):</p>
-<pre><code>android.packages.playstore = [ "com.whatsapp" "org.telegram.messenger" ];</code></pre>
+<pre><code>android.strict.keep = [ "com.whatsapp" "org.telegram.messenger" ];</code></pre>
 
         <h3><code>with</code></h3>
         <p><code>with pkgs;</code> lets you write <code>htop</code> instead of <code>pkgs.htop</code> in the list after it:</p>
@@ -343,12 +352,7 @@ systemd.services.hello.script = ''
         <h3>Names with dots in them</h3>
         <p>An app's package name has dots, so where it is a <em>name</em>, put it in quotes:</p>
 <pre><code>android.apps."org.thoughtcrime.securesms".battery = "unrestricted";</code></pre>
-        <p>
-          In an app list, <code>with pkgs.fdroid; [ com.termux ]</code> works without quotes because
-          <code>com.termux</code> is looked up inside <code>pkgs.fdroid</code>. A name that starts with a Nix word
-          (<code>in</code>, <code>let</code>, <code>with</code>, <code>if</code>, &hellip;) cannot be written that way:
-          put it in quotes instead, like <code>"in.sunilpaulmathew.izzyondroid"</code>.
-        </p>
+        <p>Where it is a <em>value</em> (an app's <code>id</code> in <code>android.packages</code>), it is text, so in quotes too: <code>id = "com.termux";</code>.</p>
 
         <h3>When two places set the same option</h3>
         <p>Arcanix uses NixOS's rules. These helpers from <code>lib</code> decide who wins, or whether a line counts at all:</p>
@@ -398,7 +402,7 @@ systemd.services.hello.script = ''
           have. For this config:
         </p>
 <pre><code>{ pkgs, ... }: {
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];
+  android.packages = [ { id = "com.termux"; apk = pkgs.fetchurl { url = "…"; hash = "sha256-…"; }; } ];
   android.settings.display.darkMode = true;
 }</code></pre>
         <p>the profile has, among other things (shortened):</p>
@@ -406,15 +410,14 @@ systemd.services.hello.script = ''
   "schemaVersion": 1,
   "android": {
     "darkMode": true,
-    "repos": { "fdroid": { "url": "https://f-droid.org/repo", "fingerprint": "43238d51…" } },
-    "packages": { "fdroid": [ "com.termux" ] },
+    "nixApks": { "com.termux": "/nix/store/…-termux.apk" },
     "units": { },
     "storePaths": [ ]
   }
 }</code></pre>
         <p>
           The engine then compares the profile with the phone, changes only what differs, and reads each change
-          back to be sure it took. Nix packages appear in the profile only as names
+          back to be sure it took. Nix packages, apps' APKs among them, appear in the profile only as names
           (<code>/nix/store/&hellip;-htop-3.4.1</code>); the phone downloads them ready-made.
         </p>
 
@@ -435,15 +438,14 @@ systemd.services.hello.script = ''
         </p>
         <ol class="flow">
           <li><strong>Find the config.</strong> The one the app's Config picked, or one given for this build only (<code>arcanix-rebuild switch --file &hellip;</code>).</li>
-          <li><strong>Bring app lists up to date.</strong> Nix reads just the repositories from your config, and the engine refreshes their app lists (at most once a day; <strong>Upgrade</strong> always). Each list is checked against its repository's signing key.</li>
           <li><strong>Get nixpkgs when needed.</strong> A flake gets its inputs as <code>flake.lock</code> pins them; a <code>configuration.nix</code> uses the phone's copy of nixos-unstable.</li>
           <li><strong>Evaluate the config.</strong> Nix checks every option's name, type and value, runs the config's checks (assertions), prints its warnings, and writes the profile.</li>
           <li><strong>Collect secrets.</strong> Files your options point to (like <code>./tailscale.key</code>) are read and set aside where only root can read them. They never go into the profile.</li>
-          <li><strong>Fetch Nix packages</strong> from cache.nixos.org into Arcanix's store. Small files made from the config (a service's settings file) are built on the phone. A package that would need compiling stops the build, unless you have <a href="#nix-on-phone">build machines</a>.</li>
-          <li><strong>Plan and check.</strong> The engine plans every app (is it in its repository? signed with the right key? is Google Play signed in?), every setting, secret, service and user, runs your <a href="#scripts"><code>system.preSwitchChecks</code></a>, and checks free space. All problems are listed together. <strong>A dry run ends here</strong>, with the list of what would change.</li>
+          <li><strong>Fetch Nix packages</strong>, apps' APKs among them, into Arcanix's store: from cache.nixos.org and the caches in <a href="#nix-on-phone"><code>nix.settings.substituters</code></a> (a <code>fetchurl</code> downloads from its address, its hash checked). Small files made from the config (a service's settings file) are built on the phone. A package that would need compiling stops the build, unless you have <a href="#nix-on-phone">build machines</a>.</li>
+          <li><strong>Plan and check.</strong> The engine plans every app (is the APK the app its <code>id</code> names? newer than the one installed? signed with its key?), every setting, secret, service and user, runs your <a href="#scripts"><code>system.preSwitchChecks</code></a>, and checks free space. All problems are listed together. <strong>A dry run ends here</strong>, with the list of what would change.</li>
           <li class="gate"><span>Nothing has changed up to this line</span></li>
-          <li class="changes"><strong>Install and update apps.</strong> Each download is checked (size, SHA-256 and signing key) before it is installed.</li>
-          <li class="changes"><strong>Apply settings:</strong> app settings, apps that came with the phone, system settings and adb. Each is read back after it is changed. Then <a href="#davx5">DAVx⁵'s accounts</a>: new ones added, passwords given.</li>
+          <li class="changes"><strong>Install and update apps</strong> from their APKs in Arcanix's store. An update must be signed with the installed app's key, as Android requires.</li>
+          <li class="changes"><strong>Apply settings:</strong> app settings, apps that came with the phone, system settings and adb. Each is read back after it is changed. Then the <a href="#davx5">calendar and contacts accounts</a>: new ones added, passwords given.</li>
           <li class="changes"><strong>Prepare Arcanix's view:</strong> users, <code>/etc</code>, hosts, DNS, folders (<code>systemd.tmpfiles</code>).</li>
           <li class="changes"><strong>Run activation scripts, then services:</strong> what left the config or changed is stopped, the rest started in order, then timers and path units.</li>
           <li class="changes"><strong>Remove apps</strong> that left the config. Their data is kept.</li>
@@ -515,7 +517,7 @@ adb shell su -c 'arcanix-shell ls /nix'   # Arcanix's view: the Nix store is the
           <table>
             <thead><tr><th scope="col">When</th><th scope="col">What</th></tr></thead>
             <tbody>
-              <tr><td>every 6 hours</td><td>On Wi-Fi, with the battery not low: looks for app updates, installs those of sources set to update by themselves, tells you about the rest, and looks for a newer Arcanix.</td></tr>
+              <tr><td>every 6 hours</td><td>On Wi-Fi (see <code>android.updates.onlyOnUnmetered</code>), with the battery not low: looks for a newer Arcanix. Your apps update with the config, not here.</td></tr>
               <tr><td>every 15 minutes</td><td>With the battery not low: picks up runs a restart broke off, then backs up what is due.</td></tr>
               <tr><td>at your times</td><td>Your timers (<code>systemd.timers</code>, <code>startAt</code>), automatic upgrades, <code>nix.gc</code> and <code>nix.optimise</code>.</td></tr>
             </tbody>
@@ -563,8 +565,8 @@ android.settings.display.fontScale = 1.3;
         </ul>
         <p>
           <strong>Generations</strong> are the other way back: switching to an older generation applies its profile
-          again (its settings, apps and services). Apps come back at their newest versions; Arcanix does not
-          downgrade apps.
+          again (its settings, apps and services). Apps get that generation's APKs where they are newer;
+          Arcanix does not downgrade apps.
         </p>
       </section>
 
@@ -577,8 +579,7 @@ android.settings.display.fontScale = 1.3;
 ├── system.json                # the last build whole, with its specialisations
 ├── generations/&lt;n&gt;/           # each generation: profile, app versions, source, flake.lock, …
 ├── original/                  # how settings were before Arcanix changed them
-├── owned                      # the apps Arcanix installed
-├── repos/                     # app lists: repositories, releases, Google Play
+├── owned                      # the apps Arcanix installed (or found up to date)
 ├── secrets/                   # secret files, root only
 ├── nix/                       # Arcanix's Nix store (/nix in its view)
 ├── etc/ var/ run/ users/      # /etc, /var, /run and /home in its view
@@ -643,8 +644,8 @@ android.settings.display.fontScale = 1.3;
           <li>Which configuration is built: the one named after <code>#</code>; else the flake's only one; else the one named after the phone's device name, as NixOS picks by host name.</li>
           <li>A flake's folder is copied whole into Nix's store, so give <code>flake.nix</code> a folder of its own (not Download). A folder over 50 MB is refused.</li>
           <li>To use your own nixpkgs for both: <code>inputs.arcanix.inputs.nixpkgs.follows = "nixpkgs";</code></li>
-          <li>The app names in <code>pkgs.fdroid</code> and the other repositories always come from the phone's newest app lists; <code>flake.lock</code> does not pin them.</li>
-          <li>A flake made when Arcanix was called Seraph (<code>seraphConfigurations</code>, <code>lib.seraphSystem</code>) still builds as it is.</li>
+          <li>Apps are pinned like everything else: an APK's <code>fetchurl</code> hash is in the config, so a flake's build is pure and needs no <code>--impure</code>.</li>
+          <li>A flake made for Nixup (<code>nixupConfigurations</code>, <code>nixup.lib.nixupSystem</code>) still builds as it is.</li>
         </ul>
 
         <h3>A config in a git repository</h3>
@@ -707,7 +708,7 @@ android.settings.display.fontScale = 1.3;
 
 # apps.nix
 { pkgs, ... }: {
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];
+  android.packages = [ { id = "com.termux"; apk = pkgs.fetchurl { url = "…"; hash = "sha256-…"; }; } ];
 }</code></pre>
 
         <h3>One file for the phone and a NixOS machine</h3>
@@ -747,153 +748,76 @@ android.settings.display.fontScale = 1.3;
 
       <!-- ============================================================ Apps -->
 
-      <section id="apps">
-        <h2>Apps from repositories</h2>
+      <section id="nix-apks">
+        <h2>Apps from Nix</h2>
         <p>
-          F-Droid and every F-Droid-style repository (IzzyOnDroid, Guardian Project, a developer's own) work the
-          same way: name the repository, then list its apps by package name.
+          Each app is an APK that is a Nix package, pinned like the rest of the config: the phone gets exactly that
+          APK, and a new one in the config is the update. <code>android.packages</code> is one list, each app with its
+          package name and its APK:
         </p>
 <pre><code>{ pkgs, ... }: {
-  # f-droid.org is always there, under the name "fdroid"
-  android.packages.fdroid = with pkgs.fdroid; [
-    com.termux
-  ];
+  android.packages = [
+    # A release's APK, pinned by its hash
+    {
+      id = "com.termux";
+      apk = pkgs.fetchurl {
+        url = "https://github.com/termux/termux-app/releases/download/v0.118.3/termux-app_v0.118.3%2Bgithub-debug_arm64-v8a.apk";
+        hash = "sha256-cv21lgRRFr9bobW99bJv3bmswL0HStny2p6wroXoOk4=";
+      };
+    }
 
-  # Another repository: a name you choose, and its address with its key (fingerprint)
-  android.repos.izzyondroid.url =
-    "https://apt.izzysoft.de/fdroid/repo?fingerprint=3BF0D6ABFEAE2F401707B6D966BE743BF0EEE49C2561B9BA39073711F628937A";
+    # A file next to the config
+    { id = "com.example.app"; apk = ./app.apk; }
 
-  android.packages.izzyondroid = with pkgs.izzyondroid; [
-    at.bitfire.davdroid                 # DAVx5
-    "in.sunilpaulmathew.izzyondroid"    # starts with "in", a Nix word, so it is in quotes
+    # A build of the app, or any package that is a folder with exactly one APK in it
+    # { id = "org.example.built"; apk = pkgs.callPackage ./my-app.nix { }; }
   ];
 }</code></pre>
-        <p>The key can also be given apart from the address:</p>
-<pre><code>android.repos.guardianproject = {
-  url = "https://guardianproject.info/fdroid/repo";
-  fingerprint = "B7C2EEFD8DAC7806AF67DFCD92EB18126BC08312A7F2D6F3862E46013C7A6135";
-};</code></pre>
+        <p>
+          To get a hash for a new <code>fetchurl</code>, put in <code>hash = "";</code> and build: the build stops and
+          says the hash it got. Or on a PC: <code>nix store prefetch-file https://&hellip;/app.apk</code>.
+        </p>
 
         <h3>How it works</h3>
         <ul>
-          <li>Each repository's app list is downloaded and checked: it must be signed with the key you gave, and it may not be older than the list the phone already has, so nobody can slip in a fake list or roll it back to old versions.</li>
-          <li>The list becomes Nix names: <code>pkgs.izzyondroid.at.bitfire.davdroid</code>. A typo is not a name, so the build stops before anything changes, and says so.</li>
-          <li>Arcanix installs the newest stable version that fits the phone's Android version and processor (no betas). The download is checked against the checksum and signing key in the signed list.</li>
-          <li>An app already on the phone must be signed with the key of the repository's builds. If it is not (say, it came from Google Play), the build stops and says so: uninstall it first, or keep it from its own source.</li>
-          <li>App lists are refreshed at most once a day by a build, and always by <strong>Upgrade</strong> and the update check. Offline, the last list is used.</li>
-          <li>An app you take out of the config is uninstalled, its data kept. Only apps that Arcanix itself installed are ever removed: an app that was on the phone before (even if you list it for a while) stays.</li>
-          <li>App stores on your lists (the F-Droid app, Obtainium, Aurora Store) are installed before the other apps. When the F-Droid app is on the phone, apps from repositories are recorded as installed by it.</li>
+          <li>The phone gets each APK the way it gets the config's other Nix packages: from cache.nixos.org and the caches in <a href="#nix-on-phone"><code>nix.settings</code></a>, else built on the phone or your build machines. A <code>fetchurl</code> downloads from its address there, its hash checked. Nothing else is looked up: no newer version is searched for.</li>
+          <li>The APK must be the app its <code>id</code> names; if not, the build stops before anything changes and says so. An app listed twice, or an <code>id</code> that is not a package name, stops it too.</li>
+          <li>An APK newer than the installed app is installed. One older than it (after going back to a generation) is left: Android installs no older version over a newer one.</li>
+          <li>An update must be signed with the installed app's key, as Android requires. An app on the phone signed with another key stops the build: uninstall it first, or leave it out of the config.</li>
+          <li>An app the build installs is Arcanix's. So is one it finds already up to date (installed by hand, or by a unit of the config): from then on, taking it out of the config uninstalls it, its data kept. Apps Arcanix never installed nor found up to date are never removed.</li>
+        </ul>
+
+        <h3>Only the config's apps</h3>
+        <p>Apps you install by hand are left alone, unless you ask for the phone to have only the config's apps:</p>
+<pre><code>{
+  android.strict.enable = true;                       # hide every app the config does not list
+  android.strict.keep = [ "com.example.bank" ];       # but keep these
+}</code></pre>
+        <ul>
+          <li>A hidden app is gone for the user (no icon, it cannot run), but kept on the phone with its data, permissions and settings, so it comes back as it was when <code>strict</code> is off again or <code>keep</code> names it.</li>
+          <li>Arcanix's app, your root manager, and the apps the config needs always stay. A build stops rather than hide the launcher or keyboard in use.</li>
+          <li>Apps that came with the phone are <code>debloat</code>'s (see <a href="#app-settings">App settings</a>).</li>
         </ul>
         <div class="callout">
-          <span class="label">Rules for names</span>
+          <span class="label">Good to know</span>
           <ul>
-            <li>A repository's name starts with a small letter and has only letters and digits (<code>izzyondroid</code>, <code>myRepo</code>). It may not be a nixpkgs package's name, nor <code>obtainium</code>, <code>playstore</code> or <code>pkgs</code>.</li>
-            <li>Addresses must use <code>https</code>; the fingerprint is the repository key's SHA-256 (64 hex digits).</li>
             <li><code>android.packages</code> is for Android apps. Linux programs from nixpkgs go in <a href="#packages"><code>environment.systemPackages</code></a>.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section id="releases">
-        <h2>Apps from developers' releases</h2>
-        <p>
-          Many apps are published only as releases on GitHub, GitLab, Codeberg or another Forgejo or Gitea server.
-          Arcanix installs and updates them the way Obtainium does:
-        </p>
-<pre><code>{
-  android.packages.obtainium = [
-    {
-      id = "dev.imranr.obtainium";                    # the app's package name
-      url = "https://github.com/ImranR98/Obtainium";   # where its releases are
-      apkFilter = "^(?!.*fdroid)";                    # optional: which APK (a pattern on its file name)
-      signer = "B3:53:60:1F:6A:1D:5F:D6:60:3A:E2:F5:0B:E8:0C:F3:01:36:7B:86:B6:AB:8B:1F:66:24:3D:A9:6C:D5:73:62";
-      prerelease = false;                             # true: pre-releases too
-    }
-  ];
-}</code></pre>
-        <ul>
-          <li>Arcanix reads the newest 15 releases (at most once a day, unless you upgrade), takes the newest one with a matching APK, and among its APKs picks the one for the phone's processor, then a universal one. If several still fit, the build asks you to set <code>apkFilter</code>.</li>
-          <li>Nothing signs a release list, so <strong>pin the app's key with <code>signer</code></strong> (the SHA-256 of its signing certificate, with or without colons). Without it, Arcanix accepts the installed app's key, or for a first install the key the APK brings, and prints that key in the log so you can pin it.</li>
-          <li>The APK's package name must be <code>id</code>, and GitHub's SHA-256 is checked when GitHub lists one.</li>
-          <li>If Obtainium itself is installed and was opened once, Arcanix adds these apps to Obtainium's list (for github.com, gitlab.com and codeberg.org), and later removes only the entries it added.</li>
-        </ul>
-        <p>To read an APK's key yourself, on a PC with the Android build tools:</p>
-<pre><code>apksigner verify --print-certs app.apk    # the line "certificate SHA-256 digest" is the signer</code></pre>
-      </section>
-
-      <section id="google-play">
-        <h2>Google Play</h2>
-        <p>
-          Apps from Google Play are downloaded by the phone itself, the way Aurora Store does, then installed and
-          updated like the other apps. No Play Store, Google Play services or GApps are needed on the phone; a
-          Google account is.
-        </p>
-<pre><code>{
-  android.packages.playstore = [ "com.whatsapp" "org.telegram.messenger" ];   # package names, in quotes
-
-  android.playstore.account = "you@gmail.com";       # optional: a build stops if another account is signed in
-  android.playstore.tokenFile = ./google-play.token; # optional: the account's token, so the phone needs no sign-in
-
-  android.settings.repo.playstore.autoupdatePackages = true;
-}</code></pre>
-
-        <h3>Signing in</h3>
-        <p>
-          <strong>On the phone:</strong> Arcanix app &rarr; <strong>&#8942;</strong> &rarr; <strong>Google Play
-          account</strong> &rarr; <strong>Sign in</strong>. Google's own sign-in page opens in a private window
-          (its cookies are wiped before and after). Then <strong>Show token</strong> shows the account's token, with
-          <strong>Copy</strong> and <strong>Save to Downloads</strong>, and the two config lines to use it.
-        </p>
-        <p><strong>On a PC:</strong></p>
-<pre><code>nix run github:cramt/arcanix#arcanix-play-login            # a sign-in window opens; saves ./google-play.token
-nix run github:cramt/arcanix#arcanix-play-login -- --paste # no window: sign in in your browser, paste the token</code></pre>
-        <p>
-          With <code>--paste</code> (or when no window can open), the sign-in page opens in your browser, and you
-          copy the <code>oauth_token</code> cookie (it starts with <code>oauth2_4/</code>) from the browser's
-          developer tools. Either way, the file is readable only by you, and the command prints the two lines for
-          your config.
-        </p>
-
-        <h3>How it works</h3>
-        <ul>
-          <li>A build that lists Google Play apps checks the account first. With no account, or a token Google refuses, it stops before changing anything and sends a &ldquo;Sign in to Google Play&rdquo; notification.</li>
-          <li>The phone tells Google Play what it is (Android version, processor, screen, languages), so it gets the split APKs made for it. Each file is checked against the SHA-256 Google Play lists, and its signing key against Google Play's.</li>
-          <li>Libraries an app needs from Google Play (like Trichrome) are installed first, by themselves.</li>
-          <li>Apps are recorded as installed by the Play Store if it is on the phone, else by Aurora Store.</li>
-          <li>The token stays on the phone, readable by root only (<code>/data/adb/arcanix/secrets/google-play</code>); signing out removes it.</li>
-        </ul>
-        <div class="callout warn">
-          <span class="label">Before you use it</span>
-          <ul>
-            <li>Use a Google account made for this, not your main one: Google may block accounts that download with unofficial clients (Aurora Store's FAQ warns about the same).</li>
-            <li>Anyone with the token can use the account. Keep copies out of any repository others can read.</li>
-            <li>Not supported yet: apps that need expansion files (OBB, mostly large games). Also refused: paid apps the account has not bought, and apps Google Play does not offer in your country or for your device. Such an app stops the build with a message.</li>
-            <li>An app installed from F-Droid (signed with another key) cannot be updated from Google Play; the build says so.</li>
-            <li>If the sign-in page says there is no internet while the phone is online, the Arcanix app's network access is off (some ROMs switch it per app): turn it on in its App info.</li>
+            <li>F-Droid repositories, apps from developers' releases and Google Play are no longer app sources (since 0.2.0): they installed whatever was newest, so a config never pinned its apps. <code>android.repos</code>, <code>android.playstore</code>, <code>android.settings.repo</code> and the lists by source stop the build with a message saying what to write instead. The apps they installed stay on the phone as yours.</li>
           </ul>
         </div>
       </section>
 
       <section id="app-updates">
         <h2>Keeping apps up to date</h2>
-        <p>A build always installs the newest version of every listed app. Between builds, each source can update by itself, or only tell you:</p>
-<pre><code>{
-  android.settings.repo = {
-    fdroid.autoupdatePackages = true;        # install updates by themselves
-    izzyondroid.autoupdatePackages = false;  # only tell me (the default)
-    obtainium.autoupdatePackages = true;     # apps from releases
-    playstore.autoupdatePackages = false;    # apps from Google Play
-  };
-}</code></pre>
+        <p>
+          An app updates when its APK in the config does: change the <code>url</code> and hash of its
+          <code>fetchurl</code> (or bump the input it comes from), and build. Nothing updates an app between builds.
+        </p>
         <ul>
-          <li>Every 6 hours, on Wi-Fi, the phone refreshes the app lists, installs the updates of sources set to <code>true</code>, and sends a notification about the others.</li>
-          <li>The <strong>Updates</strong> screen lists what is newer (<strong>Check for updates</strong>), with <strong>Update</strong> per app and <strong>Update all</strong>.</li>
-          <li>An update between builds saves a new generation, which keeps the versions the apps are at.</li>
-          <li>Arcanix checks for a newer Arcanix at the same time (see <a href="#updating">Updating Arcanix</a>).</li>
+          <li>The <strong>Updates</strong> screen, and the phone's check every 6 hours, only look for a newer Arcanix (see <a href="#updating">Updating Arcanix</a>).</li>
+          <li><code>android.updates.onlyOnUnmetered = false;</code> lets that check run on mobile data too (Wi-Fi only by default). Joining a network it may use checks at once, unless it checked in the last hour.</li>
+          <li>Going back to a generation does not downgrade apps (see above).</li>
         </ul>
-<pre><code>adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb check"          # list updates
-adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now"            # install all of them
-adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or only these</code></pre>
       </section>
 
       <section id="app-settings">
@@ -914,7 +838,7 @@ adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or
   };
 
   # A default app: "browser", "dialer", "sms", "home", "assistant", "callScreening"
-  android.apps."org.mozilla.fennec_fdroid".defaultFor = [ "browser" ];
+  android.apps."org.mozilla.firefox".defaultFor = [ "browser" ];
 
   # Special access, and the app's own language
   android.apps."com.termux" = {
@@ -1006,6 +930,7 @@ adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or
     openLinks = null;                             # open its web links in it
     language = "tr-TR";                           # its own language (Android 13+); "system": the phone's
     defaultFor = [ ];                             # "browser", "dialer", "sms", "home", "assistant", "callScreening"
+    managedConfig = { };                          # see Managed configuration
     backup = null;                                # see Backups
   };
 }</code></pre>
@@ -1022,6 +947,28 @@ adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or
           <li><code>debloat</code> is refused for parts of Android (System UI, Settings, the phone app, the package installer, WebView, &hellip;), for the launcher and keyboard in use (unless the config gives <code>defaultFor = [ "home" ]</code> to another app), and for Arcanix. An app cannot be debloated and listed in <code>android.packages</code> at once.</li>
         </ul>
       </section>
+
+      <section id="managed-config">
+        <h2>Managed configuration</h2>
+        <p>
+          Many apps read settings an admin (an MDM) sets for them: their <em>managed configuration</em>. Arcanix
+          writes it from the config, so an app comes set up without a single tap:
+        </p>
+<pre><code>{
+  android.apps."com.tailscale.ipn".managedConfig = {
+    Hostname = "phone-vpn";
+    ForceEnabled = true;
+  };
+}</code></pre>
+        <ul>
+          <li>The keys and values are the app's own: its documentation lists them, often as &ldquo;MDM&rdquo; or &ldquo;managed&rdquo; settings. Values are text, whole numbers or <code>true</code>/<code>false</code>.</li>
+          <li>They are written where Android keeps them for the app (<code>/data/system/users/0/res_&lt;app&gt;.xml</code>) by a unit wanted by <a href="#services"><code>android-unlocked.target</code></a>: once the phone was unlocked after it started, and with each build. The app is stopped when they change, as it reads them when it starts.</li>
+          <li>An app that is not installed yet gets them once it is. A reinstall (which drops the file) is put right at the next boot or build.</li>
+          <li>Set none (the default) and they are not managed: what the phone has stays. An app that leaves this has its managed configuration taken away while another app still has one; with none left, the last stays until the app is reinstalled or its data cleared.</li>
+          <li>The values go into the Nix store like any other text of the config, not into a root-only <a href="#secrets">secret</a>: keep real secrets out of them.</li>
+        </ul>
+      </section>
+
 
       <!-- ============================================================ Android -->
 
@@ -1130,6 +1077,8 @@ adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or
   android.settings.network = {
     privateDns = null;                            # "off", "automatic", or a host like "dns.quad9.net"
     dataSaver = false;                            # less background data (cuts VPN apps too)
+    alwaysOnVpn = "com.tailscale.ipn";            # Always-on VPN: this VPN app, started at boot
+    vpnLockdown = false;                          # true: block connections that do not go through it
     wifiScanning = false;                         # Wi-Fi scans for location, even when off
     bluetoothScanning = null;                     # the same for Bluetooth
     captivePortalCheck = null;                    # look for sign-in pages (asks a server)
@@ -1323,6 +1272,36 @@ adb shell su -c "sh /data/adb/modules/arcanix/update.sh adb now com.termux" # or
         </details>
       </section>
 
+      <section id="magisk">
+        <h2>Magisk</h2>
+        <p>
+          On a phone rooted with Magisk, <code>android.magisk</code> sets Magisk itself: Zygisk, the DenyList, and
+          Magisk modules from zips in the store. Together that is what passing Play Integrity on a rooted phone takes
+          (Google Wallet, bank apps).
+        </p>
+<pre><code>{ pkgs, ... }: {
+  android.magisk = {
+    zygisk = true;                                # Magisk's Zygisk on (null: leave it as it is)
+    enforceDenylist = false;                      # false: only keep the list, for a module like Shamiko
+    denylist = [ "com.google.android.gms" "com.android.vending" ];   # hide root from these apps
+    modules = {
+      playintegrityfix = pkgs.fetchurl {          # a name of your own, and the module's zip
+        url = "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip";
+        hash = "sha256-…";
+      };
+    };
+  };
+}</code></pre>
+        <ul>
+          <li>One unit, <code>magisk-setup</code>, drives Magisk's command line with each build and at boot. Magisk reads all of it when the phone starts, so a change takes effect after the next restart; the unit's log says so.</li>
+          <li><code>zygisk</code> and <code>enforceDenylist</code>: <code>null</code> (the default) leaves them as they are. Shamiko advises <code>enforceDenylist = false</code>; with Zygisk Next instead of Magisk's own Zygisk, <code>true</code> is what hides Magisk's mounts.</li>
+          <li><code>denylist</code> only adds: an app that leaves the list stays on Magisk's until you take it off in the Magisk app.</li>
+          <li><code>modules</code>: a zip that changes is installed again, as an update. One that leaves the list stays installed until you remove it in the Magisk app.</li>
+          <li>On a phone rooted another way (KernelSU, APatch) the unit fails, saying there is no Magisk.</li>
+        </ul>
+      </section>
+
+
       <!-- ============================================================ Shell and Nix -->
 
       <section id="packages">
@@ -1347,7 +1326,7 @@ ls /sdcard/Download             # Android's folders are there as they are
 pm list packages                # and so are Android's own commands</code></pre>
         <ul>
           <li>Packages come ready-made from cache.nixos.org; nothing is compiled on the phone.</li>
-          <li>They are for the shell and services, not phone apps (apps come from <a href="#apps">repositories</a>).</li>
+          <li>They are for the shell and services, not phone apps (apps are <a href="#nix-apks"><code>android.packages</code></a>).</li>
           <li>The shell runs in <a href="#view">Arcanix's view</a>. Root's home there is <code>/data/adb/arcanix/home</code>. Android's commands (<code>/system/bin</code>) come after your packages on <code>PATH</code>.</li>
           <li>With no Nix packages at all in the config, the shell is Android's own <code>sh</code>. Before the first build, <code>arcanix-shell</code> opens Android's shell and says so.</li>
         </ul>
@@ -1510,6 +1489,12 @@ nix-collect-garbage -d          # frees up space; the config's own packages stay
   nix.registry = { };                             # flakes by name; nixpkgs is the config's
   # nix.enable = false;                           # no Nix in the shells at all
 }</code></pre>
+        <p>
+          The caches here are the build's too: the phone's own fetch of the config's packages (and apps' APKs) uses
+          <code>substituters</code>, <code>trusted-public-keys</code> and the other download settings
+          (<code>narinfo-cache-negative-ttl</code>, <code>connect-timeout</code>, <code>netrc-file</code>, &hellip;),
+          as its shells do. With <code>nix.enable = false</code> it uses cache.nixos.org alone.
+        </p>
 
         <h3>Freeing up space</h3>
         <p>
@@ -1579,7 +1564,7 @@ nix-collect-garbage -d          # frees up space; the config's own packages stay
 
         <h3>How services run</h3>
         <ul>
-          <li><strong>When:</strong> a service <code>wantedBy</code> <code>multi-user.target</code> (or <code>default.target</code>, <code>network.target</code> and the other usual targets) starts at each boot and with each build.</li>
+          <li><strong>When:</strong> a service <code>wantedBy</code> <code>multi-user.target</code> (or <code>default.target</code>, <code>network.target</code> and the other usual targets) starts at each boot and with each build. A service that drives an app (talks to it, writes its files) is <code>wantedBy = [ "android-unlocked.target" ]</code> instead: Android keeps apps and their data out of reach until the phone is first unlocked after it starts, so at boot it starts then, and with a build (which needs the phone unlocked) at once.</li>
           <li><strong>Order:</strong> <code>after</code> and <code>before</code> set the order; <code>wants</code> and <code>requires</code> bring other services along. A service whose required service failed is not started.</li>
           <li><strong>On a build,</strong> a service is restarted only if it changed: its settings, its scripts, a secret it uses, or a value in <code>restartTriggers</code>. A one-time job runs again only if it changed or did not succeed last time.</li>
           <li><strong>Restarts:</strong> <code>Restart</code> says when (<code>RestartSec</code> waits first). There is no limit on how often: a failing service keeps being started again.</li>
@@ -1903,15 +1888,13 @@ sftp root@phone                 # file transfers work too (file managers, sshfs)
       </section>
 
       <section id="davx5">
-        <h2>DAVx⁵</h2>
-        <p>Calendar and contacts accounts for DAVx⁵, the app that syncs a CalDAV/CardDAV server (Nextcloud, Radicale, Baïkal, Fastmail, &hellip;) into Android's own Calendar and Contacts. <code>services.davx5</code> is Arcanix's own: NixOS has no DAVx⁵, an Android app.</p>
-<pre><code>{ pkgs, ... }: {
-  android.packages.fdroid = with pkgs.fdroid; [ at.bitfire.davdroid ];   # DAVx⁵ itself
-
-  services.davx5 = {
+        <h2>Calendars and contacts</h2>
+        <p>Calendars, contacts and tasks from CalDAV/CardDAV servers (Nextcloud, Radicale, Baïkal, Fastmail, &hellip;), synced into Android's own Calendar and Contacts by Arcanix's app itself, with DAVx⁵'s sync code. No DAVx⁵ app is needed. <code>services.caldav</code> is Arcanix's own: NixOS has none.</p>
+<pre><code>{
+  services.caldav = {
     enable = true;
     accounts.home = {
-      url = "https://dav.example.org/";          # DAVx⁵ finds the calendars from here
+      url = "https://dav.example.org/";          # the server; the rest is found from here
       userName = "neo";
       passwordFile = ./dav-password;             # a secret, root-only on the phone
     };
@@ -1919,20 +1902,17 @@ sftp root@phone                 # file transfers work too (file managers, sshfs)
       url = "https://cloud.example.com/remote.php/dav";
       userName = "neo@example.com";
       passwordFile = ./work-dav-password;
-      automatic = true;                          # added with no taps
+      collections = [ "Work" "Contacts" ];       # only these (null: as syncCollections says)
     };
+    syncInterval = 240;                          # minutes; null: only when asked
   };
 }</code></pre>
         <ul>
-          <li><strong>A new account</strong> opens DAVx⁵'s login screen on the phone, already filled in with the server, the user name and the password. Tap <em>Login</em>, then <em>Finish</em>: DAVx⁵ finds the calendars and address books and starts syncing them. One login screen opens per build; the next build opens the next account's. On a locked phone it is there once you unlock.</li>
-          <li><strong>With <code>automatic = true</code></strong> the account is added with no taps: the build asks the server for its calendars and address books itself, as DAVx⁵'s login does, writes them into DAVx⁵'s database, adds the account as DAVx⁵ and starts its first sync. DAVx⁵ plans the syncs after that (every 4 hours, its default). This needs DAVx⁵ 4.5.17 to 4.5.21, whose database Arcanix knows; any other version gets the login screen instead, because DAVx⁵ removes all of its accounts when it finds a database it cannot read. It logs in with Basic authentication: a server that wants Digest needs the login screen.</li>
-          <li><strong>An account that is there already</strong> gets the config's user name and password at each build, as DAVx⁵'s account settings would change them, so a new password in <code>passwordFile</code> reaches the phone with the next build.</li>
-          <li><strong>How Arcanix finds an account:</strong> by its <code>accountName</code> when you give one (type that name at the login screen), or else by its user name on its server. DAVx⁵ names a new account after the email address the server has for you, else after the user name.</li>
-          <li>An account that leaves the config stays in DAVx⁵, and so do accounts you add by hand. To remove one, use DAVx⁵ (the account, &#8942;, Delete account).</li>
-          <li><code>syncCollections</code> is what DAVx⁵ selects for syncing as it finds it, at a login and when the server has new calendars later: <code>"all"</code> (the default) or <code>"none"</code> (pick each one in DAVx⁵). It is DAVx⁵'s own setting, given back as it was when <code>services.davx5</code> leaves the config.</li>
-          <li>DAVx⁵ gets the contacts, calendar and notifications permissions and unrestricted battery use, and it is never paused for being unused (which would take its permissions away). Each of these can be set otherwise in <code>android.apps."at.bitfire.davdroid"</code>.</li>
-          <li><code>passwordFile</code> takes a file next to your config, a <code>pkgs.writeText</code> file, or the full path of a file already on the phone; each becomes a root-only <a href="#secrets">secret</a>. A password written into the config as text is refused: it would be in the Nix store.</li>
-          <li><code>install = "fdroid"</code> (or another repository's name) installs DAVx⁵ too; leave it out when DAVx⁵ is in a list of <code>android.packages</code> already. No service runs for DAVx⁵: the build sets it up, so a config needs no Nix packages for it.</li>
+          <li>Each account is added by the build with no taps, as an Android account of Arcanix's app (Settings &rarr; Accounts). Its calendars show in every calendar app, its address books in Contacts, and its task lists in Tasks.org, OpenTasks or jtx Board when one is installed.</li>
+          <li>Syncs go both ways, on each change made on the phone and every <code>syncInterval</code>. <code>wifiOnly</code>, <code>pastDays</code>, <code>defaultAlarm</code>, <code>syncCollections</code> (<code>"all"</code>, <code>"personal"</code>, <code>"none"</code>) and an account's <code>exclude</code> tune it.</li>
+          <li>An account that leaves the config is removed with what it put on the phone (the server keeps it).</li>
+          <li><code>passwordFile</code> takes a file next to your config, a <code>pkgs.writeText</code> file, or the full path of a file already on the phone; each becomes a root-only <a href="#secrets">secret</a>.</li>
+          <li><code>services.davx5</code> is the old name: a config that still uses it builds, with a warning saying what to write instead.</li>
         </ul>
       </section>
 
@@ -2012,9 +1992,9 @@ sftp root@phone                 # file transfers work too (file managers, sshfs)
         <p>
           Some options point to secret files: keys, passwords, tokens. Arcanix never puts them in the Nix store or
           in the profile. They are: <code>services.tailscale.authKeyFile</code>, <code>services.syncthing.cert</code>,
-          <code>key</code> and <code>guiPasswordFile</code>, <code>services.davx5.accounts.&lt;name&gt;.passwordFile</code>,
+          <code>key</code> and <code>guiPasswordFile</code>, <code>services.caldav.accounts.&lt;name&gt;.passwordFile</code>,
           <code>users.users.&lt;name&gt;.hashedPasswordFile</code>, <code>android.backup.passwordFile</code> and
-          <code>environmentFile</code>, and <code>android.playstore.tokenFile</code>.
+          <code>environmentFile</code>.
         </p>
 <pre><code>{
   # A file next to your config: the build copies it to the phone, readable by root only
@@ -2267,7 +2247,7 @@ su -c 'arcanix-rebuild list-generations'</code></pre>
 
         <h3>Upgrade</h3>
         <p>
-          <strong>Upgrade</strong> fetches the app lists and releases again, moves a flake's inputs to their newest
+          <strong>Upgrade</strong> moves a flake's inputs to their newest
           (its <code>flake.lock</code> is updated), and gives a <code>configuration.nix</code> the newest nixpkgs;
           then it builds as <strong>Build</strong> does.
         </p>
@@ -2275,7 +2255,7 @@ su -c 'arcanix-rebuild list-generations'</code></pre>
         <h3>Generations</h3>
         <ul>
           <li>Each build that changes something is saved: its profile, the versions its apps are at, what it was built from (and the commit), the PC it was built on, its <code>flake.lock</code>, its label and the config's commit, and the specialisation in use.</li>
-          <li>Switching to an older generation applies its profile again: its settings, apps and services. It then becomes the newest generation. Apps come at their newest versions, and packages that were freed are fetched again.</li>
+          <li>Switching to an older generation applies its profile again: its settings, apps and services. It then becomes the newest generation. Apps get that generation's APKs, but none is downgraded (Android installs no older version over a newer one), and packages that were freed are fetched again.</li>
           <li>The Generations screen has a <strong>Dry run</strong> for each, to see first what switching would change.</li>
         </ul>
       </section>
@@ -2300,7 +2280,7 @@ nix run github:cramt/arcanix -- build --flake .#phone             # only build: 
               <tr><td><code>--flake &lt;flake&gt;[#name]</code></td><td>The flake (<code>.</code> when there is a <code>flake.nix</code> here). Without <code>#name</code>: the one named after the phone, else the only one.</td></tr>
               <tr><td><code>--file &lt;file&gt;</code></td><td>A <code>configuration.nix</code> (<code>./configuration.nix</code> when there is no flake), with the PC's nixpkgs.</td></tr>
               <tr><td><code>--target-host &lt;where&gt;</code></td><td><code>adb</code> (asks which phone), <code>adb:&lt;serial&gt;</code>, <code>adb:&lt;host&gt;:&lt;port&gt;</code>, or <code>[user@]host</code> for ssh.</td></tr>
-              <tr><td><code>--upgrade</code></td><td>A local flake's inputs at their newest, app lists and releases fetched again.</td></tr>
+              <tr><td><code>--upgrade</code></td><td>A local flake's inputs at their newest.</td></tr>
               <tr><td><code>--specialisation &lt;name&gt;</code></td><td>Apply that specialisation.</td></tr>
               <tr><td><code>--override-input</code>, <code>--show-trace</code></td><td>As with <code>nixos-rebuild</code>.</td></tr>
             </tbody>
@@ -2313,13 +2293,12 @@ nix run github:cramt/arcanix -- build --flake .#phone             # only build: 
         <h3>What happens</h3>
         <ol>
           <li>The PC checks that the phone has Arcanix's module and lets it use root.</li>
-          <li>It sends the config's repository list; the phone refreshes its app lists; the PC reads the app names back.</li>
           <li>The PC evaluates the config into the profile.</li>
           <li>It sends the profile, the secret files, the small recipes for the files the config makes (and the config's nixpkgs, when the phone does not have it), what it was built from and on which machine, and <code>flake.lock</code>.</li>
           <li>The phone applies it like its own build, with the same checks. The generation says which PC built it.</li>
         </ol>
         <p>
-          The PC never builds the phone's packages: the phone downloads them from cache.nixos.org itself. What the PC
+          The PC never builds the phone's packages: the phone downloads them itself, from cache.nixos.org and the config's <code>nix.settings</code> caches. What the PC
           sends goes into a root-only folder, removed after. After a build from a PC, the app's <strong>Build</strong>
           asks whether to apply that build again as it is, or build the config picked on the phone instead.
         </p>
@@ -2343,9 +2322,9 @@ adb shell su -c "arcanix-rebuild switch --file /sdcard/Arcanix/configuration.nix
 nix run github:cramt/arcanix#arcanix-config -- create --output phone.nix --force   # another file, replaced
 nix run github:cramt/arcanix#arcanix-config -- create --target-host adb:192.168.1.20:5555</code></pre>
         <ul>
-          <li><strong>What it reads:</strong> the phone's settings (and LineageOS's), model, Android version, dark mode, display size, navigation mode, languages, time zone, keyboard, Data Saver, location, adb's port; the apps, and the repository each came from; the apps that came with the phone and were removed or disabled; battery exceptions and default apps.</li>
-          <li><strong>What it writes:</strong> sections for apps by source, apps that came with the phone (<code>debloat</code>, <code>enabled = false</code>), apps' settings, and the phone's settings. Apps from Google Play or releases, and apps it could not place, are written as comments for you to finish.</li>
-          <li>It needs no root; with Arcanix installed and root allowed, it learns more (the phone's own app lists). It finds apps' sources in F-Droid and IzzyOnDroid too.</li>
+          <li><strong>What it reads:</strong> the phone's settings (and LineageOS's), model, Android version, dark mode, display size, navigation mode, languages, time zone, keyboard, Data Saver, location, adb's port; the apps, and what installed each; the apps that came with the phone and were removed or disabled; battery exceptions and default apps.</li>
+          <li><strong>What it writes:</strong> the apps you installed, as comments with what installed each (the config leaves them as they are; give one an <code>apk</code> in <code>android.packages</code> to pin it), apps that came with the phone (<code>debloat</code>, <code>enabled = false</code>), apps' settings, and the phone's settings.</li>
+          <li>It needs no root; with Arcanix installed and root allowed, it learns more (which config the phone's Arcanix builds).</li>
           <li>It checks the file against Arcanix's options before it ends. Then: look it over, and <code>arcanix-rebuild switch --file configuration.nix</code>.</li>
         </ul>
       </section>
@@ -2361,9 +2340,9 @@ nix run github:cramt/arcanix#arcanix-config -- create --target-host adb:192.168.
         </ul>
         <h3>Updates</h3>
         <ul>
-          <li>When it last checked, and which sources update by themselves.</li>
+          <li>When it last checked, and the Arcanix version on the phone.</li>
           <li>A banner when a newer Arcanix is out, with <strong>Install</strong> and <strong>What's new</strong>.</li>
-          <li><strong>Check for updates</strong>, <strong>Update all</strong>, and each newer app with its versions, size and source, and an <strong>Update</strong> button.</li>
+          <li><strong>Check for updates</strong>. Apps are not listed here: they update with the config.</li>
         </ul>
         <h3>Backups</h3>
         <ul>
@@ -2385,7 +2364,7 @@ nix run github:cramt/arcanix#arcanix-config -- create --target-host adb:192.168.
         <h3>The top bar</h3>
         <ul>
           <li>The <strong>terminal</strong> icon (see <a href="#packages">Packages and the terminal</a>).</li>
-          <li><strong>&#8942;</strong>: <strong>Google Play account</strong>, <strong>Notifications</strong>, <strong>Specialisations</strong>, <strong>Free up space</strong>, <strong>What this phone supports</strong> (which settings this phone can have, and why not) and <strong>About</strong>.</li>
+          <li><strong>&#8942;</strong>: <strong>Notifications</strong>, <strong>Specialisations</strong>, <strong>Free up space</strong>, <strong>What this phone supports</strong> (which settings this phone can have, and why not) and <strong>About</strong>.</li>
         </ul>
         <p>
           The Updates, Backups, Services and Logs screens each have a search box, and so does every log you open:
@@ -2407,7 +2386,7 @@ arcanix-rebuild switch                 # build: dry-activate, --upgrade, --rollb
 arcanix-backup status                  # backups: list, status, now, restore, restic
 arcanix-version                        # the system's version (nixos-version too)
 sh /data/adb/modules/arcanix/units.sh adb list                 # services: start, stop, restart, log &lt;name&gt;
-sh /data/adb/modules/arcanix/update.sh adb check               # app updates: check, now [apps]
+sh /data/adb/modules/arcanix/update.sh adb check               # a newer Arcanix? (self-install installs it)
 sh /data/adb/modules/arcanix/build.sh adb gc                   # free up space
 tail -n 50 /data/adb/arcanix/apply.log                         # the log</code></pre>
         <p>From a computer, the same over adb:</p>
@@ -2418,8 +2397,7 @@ adb shell su -c "sh /data/adb/modules/arcanix/units.sh adb log sshd"</code></pre
         <h3>On a PC, with Nix</h3>
 <pre><code>nix flake init -t github:cramt/arcanix                       # a flake.nix and configuration.nix to start from
 nix run github:cramt/arcanix -- switch --flake .#phone        # arcanix-rebuild: switch, dry-activate, build
-nix run github:cramt/arcanix#arcanix-config -- create           # a config from what the phone has
-nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play token</code></pre>
+nix run github:cramt/arcanix#arcanix-config -- create           # a config from what the phone has</code></pre>
       </section>
 
       <section id="logs">
@@ -2446,12 +2424,22 @@ nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play 
       <section id="updating">
         <h2>Updating Arcanix</h2>
         <p>
+          Releases are on <a href="https://github.com/cramt/arcanix/releases">GitHub</a>, each as
+          <code>arcanix-v&lt;version&gt;.zip</code>, with an <code>update.json</code> that Magisk and Arcanix read.
           When a new release is out, Magisk shows an <strong>Update</strong> for Arcanix, and Arcanix's
           <strong>Updates</strong> screen shows it with an <strong>Install</strong> button. Install downloads it from
           Arcanix's releases and checks it first: it must be Arcanix's module, newer, with its app signed by the same key
           as the app on the phone. The phone uses it from the next restart. Your config, generations and data stay.
         </p>
         <p>The phone looks for a new release with each update check (every 6 hours, on Wi-Fi).</p>
+        <div class="callout warn">
+          <span class="label">Coming from 0.1.x or Nixup</span>
+          <p>
+            Release builds since 0.2.0 sign the app with Arcanix's own key. Installing one over an earlier build
+            replaces the app, so allow it root again when your root manager asks. Installing over Nixup takes over its
+            data, module and app.
+          </p>
+        </div>
       </section>
 
       <section id="uninstall">
@@ -2464,7 +2452,7 @@ nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play 
         <ul>
           <li>Every setting it changed goes back to how it was before Arcanix, and the apps it removed (<code>debloat</code>) come back.</li>
           <li><strong>Apps Arcanix installed are uninstalled</strong>; their data is kept.</li>
-          <li>Services stop, scripts' <code>undo</code> run, adb keys it added go, and its entries in Obtainium's list are removed.</li>
+          <li>Services stop, scripts' <code>undo</code> run, and adb keys it added go.</li>
           <li>If something cannot go back, it tries again at the next three starts. Then the app and all of <code>/data/adb/arcanix</code> are removed.</li>
         </ul>
         <p>What stays: your config (wherever you keep it), your backups, apps you installed yourself, and apps' data.</p>
@@ -2487,9 +2475,10 @@ nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play 
           <div><dt>&ldquo;the config &hellip; is not there&rdquo;</dt><dd>The file moved, was renamed, or its SD card is out. Pick it again.</dd></div>
           <div><dt>&ldquo;give flake.nix a folder of its own&rdquo;</dt><dd>A flake's whole folder is copied; keep <code>flake.nix</code> in a small folder of its own, not in Download.</dd></div>
           <div><dt>&ldquo;Not in cache.nixos.org&rdquo;</dt><dd>A package would need compiling (an overlay changed it, or it is unfree). Use the package as nixpkgs has it, or add <a href="#nix-on-phone">build machines</a>.</dd></div>
-          <div><dt>An app is &ldquo;signed with another key&rdquo;</dt><dd>The app on the phone came from somewhere else. Back up its data, uninstall it and build again, or leave it out of the config.</dd></div>
+          <div><dt>An app is &ldquo;signed with another key&rdquo;</dt><dd>The app on the phone was signed by someone else than the APK in the config (say, it came from an app store and the APK is a developer's own build). Back up its data, uninstall it and build again, or leave it out of the config.</dd></div>
           <div><dt>Installs wait at Play Protect</dt><dd>Set <code>android.settings.developer.verifyAdbApps = false;</code> so Android does not stop to scan each app.</dd></div>
-          <div><dt>&ldquo;Sign in to Google Play&rdquo;</dt><dd>No account, or Google refused its token: <strong>&#8942; &rarr; Google Play account</strong> &rarr; <strong>Sign in</strong>. If the page says there is no internet, turn on the Arcanix app's network access in its App info.</dd></div>
+          <div><dt>&ldquo;android.packages: &hellip; are gone&rdquo;</dt><dd>The config still has the lists by source from before 0.2.0. Write each app as <code>{ id = "&hellip;"; apk = pkgs.fetchurl { &hellip; }; }</code> in one <a href="#nix-apks"><code>android.packages</code></a> list.</dd></div>
+          <div><dt>&ldquo;hash mismatch&rdquo; for an APK</dt><dd>The file at the <code>url</code> is not the one the hash names (a new release under the same address, or a new hash to fill in). Put in the hash the message says, if you trust the file.</dd></div>
           <div><dt>A setting is &ldquo;left as it is&rdquo;</dt><dd>The phone does not have what it needs. <strong>&#8942; &rarr; What this phone supports</strong> says which settings it can have.</dd></div>
           <div><dt>&ldquo;another one is running&rdquo;</dt><dd>A build, update or backup is still going. Wait for it (the Logs screen shows it), then try again.</dd></div>
           <div><dt>Nothing happens after a restart</dt><dd>Unlock the phone once: Android keeps apps' data locked until then, so builds and backups wait.</dd></div>
@@ -2508,7 +2497,7 @@ nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play 
           <li><strong>No Nix sandbox:</strong> Android's kernels cannot provide it.</li>
           <li><strong>No real systemd:</strong> no cgroups, no limit on restarts, no reloads (a changed service restarts), timers do not wake the phone, path units look every 2 seconds, and socket activation looks every half second.</li>
           <li><strong>Not on a phone:</strong> PostgreSQL, a D-Bus session bus, a desktop session, setuid programs for normal users, a firewall, NetworkManager, <code>sudo</code>. Tailscale runs in userspace mode only.</li>
-          <li><strong>Apps:</strong> no beta versions from repositories; going back to a generation does not downgrade apps; Google Play apps with expansion files are not supported yet.</li>
+          <li><strong>Apps:</strong> only APKs from Nix (no app store); going back to a generation does not downgrade apps; split APKs and expansion files are not supported.</li>
           <li><strong>Backups:</strong> the APK of an app that came with the phone is not backed up (its data is).</li>
           <li><strong>Settings</strong> that need LineageOS, a newer Android or some hardware are skipped on phones without them.</li>
           <li><strong>One user:</strong> Arcanix works for the phone's owner, not in a work profile or an app clone.</li>
@@ -2520,8 +2509,8 @@ nix run github:cramt/arcanix#arcanix-play-login                 # a Google Play 
         <h2>License</h2>
         <p>
           Arcanix is released under the <a href="https://github.com/cramt/arcanix/blob/main/LICENSE">GPL-3.0</a>.
-          It includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options (MIT), ships Nix
-          (LGPL 2.1) and uses Aurora OSS's gplayapi (GPL-3.0) for Google Play; see
+          It includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options (MIT), DAVx⁵'s
+          synctools (GPL-3.0) and dav4jvm (MPL 2.0) for the calendar and contacts sync, and ships Nix (LGPL 2.1); see
           <a href="https://github.com/cramt/arcanix/blob/main/NOTICE">NOTICE</a>.
         </p>
       </section>

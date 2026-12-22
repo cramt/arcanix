@@ -53,9 +53,10 @@
         <div>
           <div class="file-tab"><span>configuration.nix</span></div>
 <pre><code>{ pkgs, ... }: {
-  # Apps from F-Droid, IzzyOnDroid, GitHub releases or Google Play
-  android.packages.fdroid = with pkgs.fdroid; [ com.termux ];
-  android.packages.playstore = [ "org.telegram.messenger" ];
+  # Apps: APKs from Nix, pinned like the rest of the config
+  android.packages = [
+    { id = "com.termux"; apk = pkgs.fetchurl { url = "https://…/termux.apk"; hash = "sha256-…"; }; }
+  ];
 
   # Per-app permissions, battery use and default apps
   android.apps."org.thoughtcrime.securesms".permissions.camera = true;
@@ -125,18 +126,18 @@
         </div>
         <div class="grid">
           <article class="card">
-            <h3>Apps from repositories</h3>
-            <p>Install and update apps from F-Droid, IzzyOnDroid, custom F-Droid repositories, and GitHub, GitLab or Codeberg releases. Every APK is checked against its checksum and signing key.</p>
-            <a class="more" href="docs.html#apps">Repositories and apps &rarr;</a>
+            <h3>Pinned apps</h3>
+            <p>Each app is an APK from Nix: a <code>fetchurl</code> of a release with its hash, a build, or a file next to the config. The phone gets exactly that APK; a new one in the config is the update.</p>
+            <a class="more" href="docs.html#nix-apks">Apps &rarr;</a>
           </article>
           <article class="card">
-            <h3>Google Play, without Google Play</h3>
-            <p>Download apps from Google Play the way Aurora Store does. No Play Store, Play services or GApps on the phone, only an account.</p>
-            <a class="more" href="docs.html#google-play">Google Play &rarr;</a>
+            <h3>Magisk, from the config</h3>
+            <p>Zygisk on or off, the DenyList, and Magisk modules from zips in the store: what passing Play Integrity on a rooted phone takes.</p>
+            <a class="more" href="docs.html#magisk">Magisk &rarr;</a>
           </article>
           <article class="card">
             <h3>App settings</h3>
-            <p>Permissions, battery use, background data, special access, default apps, per-app language. Remove or disable apps the phone came with.</p>
+            <p>Permissions, battery use, background data, special access, default apps, per-app language, and the managed configuration an MDM would set. Remove or disable apps the phone came with.</p>
             <a class="more" href="docs.html#app-settings">App settings &rarr;</a>
           </article>
           <article class="card">
@@ -254,8 +255,9 @@
         <a href="https://github.com/cramt/arcanix">Source code</a>
       </nav>
       <p class="credits">
-        Arcanix includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options (MIT), ships Nix
-        (LGPL 2.1) and uses Aurora OSS's gplayapi (GPL-3.0) for Google Play. Android is a trademark of Google LLC.
+        Arcanix includes Termux's terminal code (Apache 2.0) and Nix-on-Droid's terminal options (MIT), DAVx⁵'s
+        synctools (GPL-3.0) and dav4jvm (MPL 2.0) for the calendar and contacts sync, and ships Nix (LGPL 2.1).
+        Android is a trademark of Google LLC.
       </p>
     </div>
   </footer>
